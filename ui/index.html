@@ -1,0 +1,1397 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LitReview AI</title>
+<style>
+/* ============================================================
+   TOKENS — identité « bibliothèque de recherche » : vert sobre,
+   papier froid, touches de laiton pour ce qui mérite l'attention
+   (la pertinence, l'essentiel). Pas de crème/terracotta, pas de
+   cartes SaaS uniformes : chaque volet a sa propre charpente.
+   ============================================================ */
+:root{
+  --bg:#F2F1EA; --bg-raised:#FCFBF7; --bg-sunken:#E7E4D8; --bg-sunken-2:#DDD9C9;
+  --ink:#1D2119; --ink-dim:#585A4C; --ink-faint:#8C8C7A;
+  --rule:#D7D3C3; --rule-strong:#C3BFAB;
+  --brand:#1F4034; --brand-ink:#0F221B; --brand-soft:#DCE7E0;
+  --brass:#99711C; --brass-soft:#ECDFB8;
+  --teal:#2A6657; --teal-soft:#DCEBE5;
+  --brick:#92402F; --brick-soft:#F1DCD3;
+  --shadow:0 1px 2px rgba(25,35,25,.06), 0 6px 18px rgba(25,35,25,.08);
+  --radius:10px;
+  --font-serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme: light;
+}
+:root[data-theme="dark"]{
+  --bg:#12150F; --bg-raised:#1A1E15; --bg-sunken:#0D0F0A; --bg-sunken-2:#090A06;
+  --ink:#E9E5D4; --ink-dim:#B2AE99; --ink-faint:#777462;
+  --rule:#2B3023; --rule-strong:#3A4030;
+  --brand:#5B9680; --brand-ink:#D6ECE2; --brand-soft:#1C2B23;
+  --brass:#D8B569; --brass-soft:#352C16;
+  --teal:#5FAE98; --teal-soft:#17251F;
+  --brick:#D99783; --brick-soft:#30201A;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 24px rgba(0,0,0,.35);
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--font-sans);
+  font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{font-family:var(--font-serif); font-weight:600; margin:0; color:var(--ink)}
+a{color:var(--teal)}
+button{font-family:inherit; cursor:pointer}
+input,select,textarea{font-family:inherit; font-size:inherit; color:var(--ink)}
+.hidden{display:none !important}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--rule-strong);border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- boutons & champs ---------- */
+.btn{
+  display:inline-flex; align-items:center; gap:.45em; padding:.55em 1em; border-radius:7px;
+  border:1px solid var(--rule-strong); background:var(--bg-raised); color:var(--ink);
+  font-size:.88rem; font-weight:600; transition:background .15s, border-color .15s, transform .08s;
+  white-space:nowrap;
+}
+.btn:hover{border-color:var(--brand); background:var(--brand-soft)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.5; cursor:not-allowed}
+.btn-primary{background:var(--brand); border-color:var(--brand); color:#fff}
+.btn-primary:hover{background:var(--brand-ink); border-color:var(--brand-ink)}
+.btn-ghost{background:transparent; border-color:transparent}
+.btn-ghost:hover{background:var(--bg-sunken); border-color:var(--bg-sunken)}
+.btn-danger{color:var(--brick); border-color:var(--brick-soft)}
+.btn-danger:hover{background:var(--brick-soft); border-color:var(--brick)}
+.btn-sm{padding:.35em .7em; font-size:.78rem}
+.field{display:flex; flex-direction:column; gap:.35em}
+.field label{font-size:.78rem; color:var(--ink-dim); font-weight:600}
+.field input[type=text], .field input[type=password], .field input[type=number], .field textarea, .field select{
+  padding:.6em .7em; border-radius:7px; border:1px solid var(--rule-strong); background:var(--bg-sunken); color:var(--ink);
+}
+.field textarea{resize:vertical; min-height:4.5em}
+.row{display:flex; gap:.7em; align-items:center; flex-wrap:wrap}
+.spread{display:flex; justify-content:space-between; align-items:center; gap:1em}
+.stack{display:flex; flex-direction:column; gap:1em}
+.muted{color:var(--ink-dim)}
+.faint{color:var(--ink-faint); font-size:.8rem}
+.chip{
+  display:inline-flex; align-items:center; gap:.35em; padding:.22em .68em; border-radius:999px;
+  font-size:.74rem; font-weight:600; background:var(--bg-sunken); color:var(--ink-dim); border:1px solid var(--rule);
+}
+.chip-brass{background:var(--brass-soft); color:var(--brass); border-color:transparent}
+.chip-teal{background:var(--teal-soft); color:var(--teal); border-color:transparent}
+.chip-brick{background:var(--brick-soft); color:var(--brick); border-color:transparent}
+.dot{width:8px; height:8px; border-radius:50%; display:inline-block; flex:none}
+.dot-ok{background:#4C8A5E}
+.dot-warn{background:var(--brass)}
+.dot-err{background:var(--brick)}
+
+/* ---------- mise en page générale ---------- */
+#app{display:flex; min-height:100vh}
+.rail{
+  width:230px; flex:none; background:var(--bg-raised); border-right:1px solid var(--rule);
+  display:flex; flex-direction:column; padding:1.1em .9em; gap:1.4em; position:sticky; top:0; height:100vh;
+}
+.brandmark{display:flex; align-items:center; gap:.6em; padding:.2em .3em}
+.brandmark svg{flex:none}
+.brandmark .name{font-family:var(--font-serif); font-size:1.18rem; font-weight:700}
+.brandmark .sub{font-size:.68rem; color:var(--ink-faint); margin-top:-2px}
+.project-switch{display:flex; flex-direction:column; gap:.4em}
+.project-switch select{width:100%; padding:.5em .6em; border-radius:7px; border:1px solid var(--rule-strong); background:var(--bg-sunken)}
+.nav{display:flex; flex-direction:column; gap:.15em; margin-top:.2em}
+.nav button{
+  display:flex; align-items:center; gap:.7em; padding:.55em .65em; border-radius:8px; border:none; background:transparent;
+  color:var(--ink-dim); font-size:.86rem; font-weight:600; text-align:left; width:100%;
+}
+.nav button:hover{background:var(--bg-sunken); color:var(--ink)}
+.nav button.active{background:var(--brand-soft); color:var(--brand-ink)}
+.nav button .ico{width:17px; height:17px; flex:none; opacity:.85}
+.rail-foot{margin-top:auto; display:flex; flex-direction:column; gap:.6em; font-size:.78rem}
+.engine-pill{display:flex; align-items:center; gap:.5em; padding:.5em .65em; border-radius:8px; background:var(--bg-sunken); border:1px solid var(--rule)}
+.engine-pill .txt{display:flex; flex-direction:column; line-height:1.25}
+.engine-pill .txt b{font-size:.78rem}
+.engine-pill .txt span{font-size:.68rem; color:var(--ink-faint)}
+.engine-pill{cursor:pointer; transition:border-color .15s}
+.engine-pill:hover{border-color:var(--brand)}
+.pull-bar{height:8px; border-radius:4px; background:var(--bg-sunken); overflow:hidden; margin-top:.4em}
+.pull-bar > i{display:block; height:100%; width:0%; background:var(--brand); transition:width .3s}
+
+.main{flex:1; min-width:0; display:flex; flex-direction:column}
+.topbar{
+  display:flex; align-items:center; justify-content:space-between; padding:.9em 1.6em; border-bottom:1px solid var(--rule);
+  background:var(--bg-raised); position:sticky; top:0; z-index:5;
+}
+.crumb{font-size:.78rem; color:var(--ink-faint)}
+.pagehead h1{font-size:1.5rem}
+.content{padding:1.6em; max-width:1180px; width:100%; margin:0 auto}
+
+.card{background:var(--bg-raised); border:1px solid var(--rule); border-radius:var(--radius); box-shadow:var(--shadow)}
+.card-pad{padding:1.1em 1.25em}
+.hairline{border:none; border-top:1px solid var(--rule); margin:1em 0}
+
+/* ---------- toasts ---------- */
+#toasts{position:fixed; right:1.2em; bottom:1.2em; display:flex; flex-direction:column; gap:.5em; z-index:200}
+.toast{
+  background:var(--brand); color:#fff; padding:.7em 1em; border-radius:8px; box-shadow:var(--shadow);
+  font-size:.86rem; max-width:320px; animation:toastin .18s ease-out;
+}
+.toast.err{background:var(--brick)}
+@keyframes toastin{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+
+/* ---------- auth ---------- */
+.auth-wrap{min-height:100vh; display:flex; align-items:center; justify-content:center; background:
+  radial-gradient(900px 500px at 15% -10%, var(--brand-soft), transparent 60%), var(--bg);}
+.auth-card{width:380px; max-width:92vw; background:var(--bg-raised); border:1px solid var(--rule); border-radius:14px; box-shadow:var(--shadow); padding:1.8em}
+.auth-card h1{font-size:1.5rem; margin-bottom:.15em}
+.auth-tabs{display:flex; gap:.3em; margin:1em 0 1.3em; border-bottom:1px solid var(--rule)}
+.auth-tabs button{flex:1; padding:.5em; background:none; border:none; border-bottom:2px solid transparent; color:var(--ink-faint); font-weight:700}
+.auth-tabs button.active{color:var(--brand-ink); border-color:var(--brand)}
+.auth-err{color:var(--brick); font-size:.82rem; min-height:1.2em}
+
+/* ---------- articles / résultats ---------- */
+.rank-badge{
+  width:28px; height:28px; border-radius:50%; background:var(--bg-sunken); color:var(--ink-dim); flex:none;
+  display:flex; align-items:center; justify-content:center; font-size:.78rem; font-weight:700; font-family:var(--font-serif);
+}
+.rank-badge.top{background:var(--brass); color:#2b2206}
+.result-card{display:flex; gap:.9em; padding:1em; border:1px solid var(--rule); border-radius:var(--radius); background:var(--bg-raised)}
+.result-card + .result-card{margin-top:.6em}
+.result-main{flex:1; min-width:0}
+.result-title{font-family:var(--font-serif); font-size:1.03rem; font-weight:700; line-height:1.3}
+.result-title a{color:var(--ink); text-decoration:none}
+.result-title a:hover{color:var(--teal); text-decoration:underline}
+.result-meta{font-size:.8rem; color:var(--ink-dim); margin-top:.15em}
+.result-meta a{color:var(--ink-dim)}
+.result-abs{font-size:.86rem; color:var(--ink-dim); margin-top:.5em; max-width:72ch}
+.relevance{display:flex; align-items:center; gap:.5em; margin-top:.55em}
+.relevance .bar{flex:1; max-width:220px; height:6px; border-radius:4px; background:var(--bg-sunken); overflow:hidden}
+.relevance .bar > i{display:block; height:100%; background:linear-gradient(90deg, var(--teal), var(--brass))}
+.result-actions{display:flex; flex-direction:column; gap:.4em; align-items:stretch; flex:none}
+.sources-row{display:flex; gap:.3em; flex-wrap:wrap; margin-top:.4em}
+.triage-badge{font-size:.72rem; font-weight:700; padding:.15em .5em; border-radius:6px}
+
+.source-status{display:flex; gap:.5em; flex-wrap:wrap}
+.source-status .s-item{display:flex; align-items:center; gap:.4em; font-size:.78rem; padding:.3em .6em; border-radius:7px; background:var(--bg-sunken); border:1px solid var(--rule)}
+.source-status .s-item.has-err{background:var(--brick-soft); border-color:transparent}
+.source-status .s-item[title]{cursor:help}
+
+/* ---------- onglets d'analyse ---------- */
+.kind-tabs{display:flex; gap:.3em; overflow-x:auto; padding-bottom:.3em; border-bottom:1px solid var(--rule); margin-bottom:1.1em}
+.kind-tabs button{
+  flex:none; padding:.5em .85em; border-radius:8px 8px 0 0; background:none; border:none; color:var(--ink-faint);
+  font-size:.82rem; font-weight:700; border-bottom:2px solid transparent;
+}
+.kind-tabs button:hover{color:var(--ink)}
+.kind-tabs button.active{color:var(--brand-ink); border-color:var(--brass); background:var(--bg-sunken)}
+.kind-desc{font-size:.85rem; color:var(--ink-dim); margin-bottom:1.1em; max-width:72ch}
+.engine-note{font-size:.8rem; padding:.6em .85em; border-radius:8px; background:var(--brass-soft); color:#4a3a0d; margin-bottom:1em}
+
+/* --- axes --- */
+.axes-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr)); gap:.9em}
+.axis-card{border:1px solid var(--rule); border-radius:var(--radius); padding:1em; background:var(--bg-raised)}
+.axis-card h3{font-size:1.02rem; margin-bottom:.3em}
+.axis-card p{font-size:.85rem; color:var(--ink-dim); margin:0 0 .6em}
+.kw-group{margin-top:.45em}
+.kw-group .kw-label{font-size:.7rem; color:var(--ink-faint); margin-bottom:.3em}
+.kw-chips{display:flex; flex-wrap:wrap; gap:.3em}
+
+/* --- requêtes booléennes --- */
+.bq-item{border:1px solid var(--rule); border-radius:var(--radius); padding:.9em 1em; background:var(--bg-raised)}
+.bq-item + .bq-item{margin-top:.6em}
+.bq-label{font-weight:700; font-size:.88rem; margin-bottom:.3em}
+.bq-query{font-family:var(--font-mono); font-size:.82rem; background:var(--bg-sunken); border-radius:7px; padding:.6em .7em; overflow-x:auto; white-space:pre}
+.bq-purpose{font-size:.8rem; color:var(--ink-dim); margin-top:.45em}
+
+/* --- triage --- */
+.triage-board{display:flex; gap:.9em; overflow-x:auto; padding-bottom:.4em}
+.triage-col{flex:0 0 260px; background:var(--bg-sunken); border-radius:var(--radius); padding:.7em; display:flex; flex-direction:column; gap:.5em}
+.triage-col h4{font-size:.85rem; display:flex; justify-content:space-between}
+.triage-card{background:var(--bg-raised); border:1px solid var(--rule); border-radius:8px; padding:.6em .7em; font-size:.82rem}
+.triage-card .t{font-weight:700; margin-bottom:.25em}
+.triage-card .r{color:var(--ink-dim); font-size:.78rem}
+
+/* --- validation --- */
+.val-row{display:flex; gap:.8em; align-items:flex-start; padding:.65em 0; border-bottom:1px solid var(--rule)}
+.val-row:last-child{border-bottom:none}
+.val-role{flex:none; width:118px}
+.val-body{flex:1}
+.val-body .t{font-weight:700; font-size:.9rem}
+.val-body .r{font-size:.8rem; color:var(--ink-dim)}
+.blindspot{display:flex; gap:.5em; align-items:flex-start; padding:.4em 0}
+.blindspot svg{flex:none; margin-top:.15em; color:var(--brick)}
+
+/* --- ingestion --- */
+.paper-card{border:1px solid var(--rule); border-radius:var(--radius); padding:1.1em; background:var(--bg-raised)}
+.paper-card + .paper-card{margin-top:.8em}
+.paper-card .thesis{font-family:var(--font-serif); font-style:italic; font-size:1.02rem; line-height:1.45; margin:.5em 0 .7em; color:var(--ink)}
+.paper-card .evid li{font-size:.84rem; color:var(--ink-dim); margin-bottom:.25em}
+
+/* --- contradictions --- */
+.vs-card{border:1px solid var(--rule); border-radius:var(--radius); overflow:hidden; background:var(--bg-raised)}
+.vs-card + .vs-card{margin-top:.8em}
+.vs-head{display:flex; justify-content:space-between; align-items:center; padding:.6em .9em; background:var(--bg-sunken); font-size:.78rem}
+.vs-body{display:grid; grid-template-columns:1fr auto 1fr}
+.vs-claim{padding:.9em 1em; font-size:.87rem}
+.vs-claim .src{font-size:.74rem; color:var(--ink-faint); margin-top:.4em}
+.vs-mid{display:flex; align-items:center; justify-content:center; padding:0 .5em; color:var(--ink-faint); font-family:var(--font-serif); font-style:italic}
+.vs-foot{padding:.6em .9em; font-size:.8rem; color:var(--ink-dim); border-top:1px dashed var(--rule)}
+
+/* --- gaps --- */
+.gap-card{border-left:3px solid var(--brass); border-radius:0 var(--radius) var(--radius) 0; background:var(--bg-raised); border-top:1px solid var(--rule); border-right:1px solid var(--rule); border-bottom:1px solid var(--rule); padding:1em 1.1em}
+.gap-card + .gap-card{margin-top:.8em}
+.gap-card .q{font-family:var(--font-serif); font-size:1.08rem; font-weight:700; line-height:1.35}
+.gap-row{display:flex; gap:.5em; font-size:.83rem; margin-top:.5em}
+.gap-row .k{flex:none; width:110px; color:var(--ink-faint)}
+
+/* --- ontologie --- */
+.ontology-hero{padding:1.4em; border-radius:var(--radius); background:var(--brand-soft); border:1px solid var(--rule)}
+.ontology-hero .label{font-size:.76rem; color:var(--brand-ink); font-weight:700; margin-bottom:.3em}
+.ontology-hero h2{font-size:1.35rem; line-height:1.4}
+.ont-cols{display:grid; grid-template-columns:1fr 1fr; gap:1em; margin-top:1em}
+.ont-box{border:1px solid var(--rule); border-radius:var(--radius); padding:1em; background:var(--bg-raised)}
+.ont-box h4{font-size:.86rem; margin-bottom:.5em}
+.ont-box ul{margin:0; padding-left:1.1em}
+.ont-box li{font-size:.86rem; margin-bottom:.4em; color:var(--ink-dim)}
+.starter-list{list-style:none; margin:0; padding:0; counter-reset:starter}
+.starter-list li{counter-increment:starter; display:flex; gap:.6em; padding:.4em 0; font-size:.86rem}
+.starter-list li::before{content:counter(starter); font-family:var(--font-serif); font-weight:700; color:var(--brass)}
+
+/* --- so what --- */
+.sowhat-card{padding:1.6em; border-radius:var(--radius); background:var(--bg-raised); border:1px solid var(--rule)}
+.sowhat-card .key{font-family:var(--font-serif); font-size:1.3rem; line-height:1.4}
+.sowhat-card .plain{margin-top:.9em; padding:.9em 1em; background:var(--teal-soft); border-radius:8px; font-size:.9rem}
+.sowhat-card .impact{margin-top:.8em; font-size:.88rem}
+.sowhat-card .humility{margin-top:.8em; font-size:.8rem; color:var(--ink-faint); font-style:italic}
+
+/* --- concepts (carte SVG) --- */
+.concept-wrap{border:1px solid var(--rule); border-radius:var(--radius); background:var(--bg-raised); padding:1em; overflow:auto}
+.concept-wrap svg text{font-family:var(--font-sans); fill:var(--ink)}
+.concept-node circle{fill:var(--brand-soft); stroke:var(--brand); stroke-width:1.5}
+.concept-node:hover circle{fill:var(--brass-soft); stroke:var(--brass)}
+.concept-node{cursor:pointer}
+.concept-edge{stroke:var(--rule-strong); stroke-width:1.4; fill:none}
+.concept-detail{margin-top:.8em; padding:.8em 1em; border-radius:8px; background:var(--bg-sunken); font-size:.85rem}
+
+/* ---------- corpus ---------- */
+.folders-row{display:flex; gap:.4em; flex-wrap:wrap; margin-bottom:1em}
+.folder-pill{padding:.4em .85em; border-radius:999px; border:1px solid var(--rule-strong); background:var(--bg-raised); font-size:.8rem; font-weight:600; color:var(--ink-dim)}
+.folder-pill.active{background:var(--brand); border-color:var(--brand); color:#fff}
+
+.longform-result{line-height:1.75;font-size:.92rem}.longform-result h2{font-size:1.35rem;margin:1.3em 0 .5em}.longform-result h3{font-size:1.12rem;margin:1.2em 0 .45em}.longform-result h4{font-size:1rem;margin:1em 0 .35em}.longform-result p{margin:.35em 0 .75em}.longform-result li{margin:.25em 0}.table-wrap{overflow-x:auto;margin:1em 0}.comparison-table{border-collapse:collapse;width:100%;font-size:.8rem;background:var(--bg-raised)}.comparison-table th,.comparison-table td{border:1px solid var(--rule);padding:.55em .65em;text-align:left;vertical-align:top;min-width:120px}.comparison-table th{background:var(--bg-sunken);font-weight:700}
+ /* ---------- chat ---------- */
+.chat-col{display:flex; flex-direction:column; height:calc(100vh - 170px)}
+.chat-msgs{flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:.8em; padding:.3em}
+.msg{max-width:72ch; padding:.7em .95em; border-radius:10px; font-size:.9rem; white-space:pre-wrap}
+.msg.user{align-self:flex-end; background:var(--brand); color:#fff; border-bottom-right-radius:2px}
+.msg.assistant{align-self:flex-start; background:var(--bg-raised); border:1px solid var(--rule); border-bottom-left-radius:2px}
+.chat-input{display:flex; gap:.6em; margin-top:1em}
+.chat-input textarea{flex:1}
+
+/* ---------- divers ---------- */
+.empty{padding:2.4em 1em; text-align:center; color:var(--ink-faint)}
+.empty svg{opacity:.5; margin-bottom:.6em}
+.spinner{width:16px; height:16px; border-radius:50%; border:2px solid var(--rule-strong); border-top-color:var(--brand); animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.modal-backdrop{position:fixed; inset:0; background:rgba(15,20,15,.45); display:flex; align-items:center; justify-content:center; z-index:100}
+.modal{background:var(--bg-raised); border-radius:12px; padding:1.4em; width:420px; max-width:92vw; box-shadow:var(--shadow)}
+.modal h3{margin-bottom:1em}
+
+@media (max-width: 860px){
+  #app{flex-direction:column}
+  .rail{width:100%; height:auto; position:static; flex-direction:row; overflow-x:auto; padding:.7em}
+  .brandmark,.project-switch,.rail-foot{display:none}
+  .nav{flex-direction:row}
+  .vs-body{grid-template-columns:1fr}
+  .vs-mid{display:none}
+  .ont-cols{grid-template-columns:1fr}
+}
+
+/* ---------- Scientific Editorial (Direction C) ---------- */
+:root{
+  --bg:#F5F1E9; --bg-raised:#FFFCF6; --bg-sunken:#ECE5D9; --bg-sunken-2:#E4DACA;
+  --ink:#282421; --ink-dim:#655C54; --ink-faint:#93877B;
+  --rule:#DED4C7; --rule-strong:#CFC1B1;
+  --brand:#6F2938; --brand-ink:#4C1D29; --brand-soft:#F0E1E3;
+  --brass:#A77B3D; --brass-soft:#F1E7D4;
+  --teal:#526D5D; --teal-soft:#E4ECE5; --brick:#934B3D; --brick-soft:#F2E2DC;
+  --shadow:0 2px 5px rgba(57,39,31,.035),0 12px 32px rgba(57,39,31,.055);
+  --radius:7px; --font-serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+}
+:root[data-theme="dark"]{
+  --bg:#191716;--bg-raised:#24201E;--bg-sunken:#171413;--bg-sunken-2:#100E0D;
+  --ink:#F0E8DF;--ink-dim:#C1B4A8;--ink-faint:#8F8176;--rule:#403630;--rule-strong:#59483F;
+  --brand:#C17A86;--brand-ink:#F0DDE0;--brand-soft:#38252A;--brass:#D3B17A;--brass-soft:#392F20;
+  --teal:#8BAE98;--teal-soft:#24342B;--brick:#D69A8D;--brick-soft:#382723;
+}
+body{letter-spacing:.005em}
+.rail{width:258px;padding:1.35em 1.05em;gap:1.65em;background:var(--bg-raised)}
+.brandmark .name{font-size:1.35rem;letter-spacing:-.035em}
+.brandmark .sub{letter-spacing:.12em;text-transform:uppercase;font-size:.61rem}
+.nav{gap:.32em}.nav button{padding:.72em .8em;border-radius:5px;font-size:.84rem;letter-spacing:.01em}
+.nav button.active{box-shadow:inset 3px 0 0 var(--brand);background:var(--brand-soft)}
+.topbar{padding:1.05em 2.1em;background:var(--bg);border-bottom:1px solid var(--rule)}
+.pagehead h1{font-size:1.72rem;letter-spacing:-.025em}
+.content{max-width:1440px;padding:2em 2.1em 3em}
+.card,.editorial-panel,.metric-card{box-shadow:var(--shadow);border-radius:6px}
+.card{border-color:var(--rule)}
+.btn{border-radius:4px;letter-spacing:.01em}.btn-primary{background:var(--brand);border-color:var(--brand)}
+.btn-primary:hover{background:var(--brand-ink);border-color:var(--brand-ink)}
+.editorial-hero{padding:2.25em 2.5em;margin-bottom:1.15em;background:var(--bg-raised);border:1px solid var(--rule);border-top:4px solid var(--brand);box-shadow:var(--shadow)}
+.editorial-hero h2{font-size:clamp(1.9rem,3.1vw,3rem);line-height:1.12;max-width:820px;letter-spacing:-.035em;margin:.3em 0 .55em}
+.editorial-hero p{max-width:760px;color:var(--ink-dim);font-size:1rem}
+.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:.68rem;font-weight:800;color:var(--brand);margin-bottom:.5em}
+.hero-actions{display:flex;gap:.6em;margin-top:1.25em;flex-wrap:wrap}
+.metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8em;margin:0 0 1em}
+.metric-card{padding:1.15em 1.25em;background:var(--bg-raised);border:1px solid var(--rule);display:flex;flex-direction:column;gap:.22em}
+.metric-card span{font-size:.75rem;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.08em}.metric-card strong{font-family:var(--font-serif);font-size:2.15rem;font-weight:600;line-height:1.15}.metric-card small{font-size:.75rem;color:var(--ink-faint)}
+.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9em}
+.editorial-panel{padding:1.35em 1.5em;background:var(--bg-raised);border:1px solid var(--rule);margin-bottom:.9em}
+.editorial-panel h3{font-size:1.28rem;margin-bottom:.55em}.editorial-panel p{color:var(--ink-dim);font-size:.88rem}
+.micro-note{font-size:.75rem!important;color:var(--ink-faint)!important;margin-top:.9em}
+.coverage-row{display:flex;justify-content:space-between;gap:1em;padding:.45em 0;border-bottom:1px solid var(--rule);font-size:.84rem}.coverage-row b{font-variant-numeric:tabular-nums}
+.coverage-track{height:7px;border-radius:2px;background:var(--bg-sunken);overflow:hidden;margin:.35em 0 .8em}.coverage-track i{display:block;height:100%;background:var(--brand)}
+.editorial-steps{padding-left:1.2em;color:var(--ink-dim);font-size:.86rem}.editorial-steps li{padding:.22em 0}
+.insight-columns{display:grid;grid-template-columns:1fr 1fr;gap:1em}.timeline-bars{display:flex;flex-direction:column;gap:.38em}.timeline-item{display:grid;grid-template-columns:55px 1fr 28px;gap:.6em;align-items:center;font-size:.78rem}.timeline-item>i{height:7px;background:var(--bg-sunken);border-radius:2px;overflow:hidden}.timeline-item>i b{display:block;height:100%;background:var(--brand)}
+.reader-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,.8fr);gap:1.1em;margin-top:1em}.reader-text{max-height:65vh;overflow:auto;padding:1em;background:var(--bg);border:1px solid var(--rule);border-radius:4px}.reader-notes textarea{width:100%;padding:.7em;background:var(--bg);border:1px solid var(--rule-strong);border-radius:4px;color:var(--ink);font:inherit}.notes-list{display:flex;flex-direction:column;gap:.55em;margin-top:.8em}.note-item{padding:.7em;background:var(--bg);border:1px solid var(--rule);border-radius:4px;font-size:.82rem;white-space:pre-wrap}.note-item small{display:block;color:var(--ink-faint);margin:.35em 0}.saved-searches{display:flex;flex-wrap:wrap;gap:.45em;align-items:center;margin-top:.75em;padding-top:.65em;border-top:1px solid var(--rule);font-size:.75rem}.saved-searches b{width:100%;color:var(--ink-dim)}.saved-searches a{padding:.25em .5em;background:var(--bg-sunken);border-radius:3px;text-decoration:none}.external-discovery{margin-top:1.15em;padding:1.15em;border:1px solid var(--rule);background:var(--bg);border-radius:5px}.external-discovery h3{font-size:1.1rem}.external-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.5em;margin-top:.8em}
+.external-link{display:flex;flex-direction:column;padding:.7em .8em;border:1px solid var(--rule);border-radius:4px;text-decoration:none;background:var(--bg-raised);color:var(--ink)}.external-link:hover{border-color:var(--brand);background:var(--brand-soft)}.external-link b{font-size:.82rem}.external-link span{font-size:.69rem;color:var(--ink-faint);margin-top:.15em}
+.studio-hero{border-top-color:var(--brass)}.studio-input textarea{width:100%;padding:.9em;border:1px solid var(--rule-strong);background:var(--bg);border-radius:4px;color:var(--ink);resize:vertical;font:inherit}.studio-input .row{margin-top:.8em}.idea-result{margin-top:1em}
+.idea-result .longform-result{max-width:100%;line-height:1.72}.idea-result .longform-result h2,.idea-result .longform-result h3,.idea-result .longform-result h4{margin-top:1.2em}
+.result-card{border-radius:5px;padding:1.15em}.result-title{font-size:1.08rem}.kind-tabs button{border-radius:3px 3px 0 0}
+@media(max-width:900px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-grid{grid-template-columns:1fr}.rail{width:220px}.content{padding:1.2em}}
+@media(max-width:650px){.reader-layout{grid-template-columns:1fr}.insight-columns{grid-template-columns:1fr}#app{display:block}.rail{position:relative;width:100%;height:auto;padding:.8em;gap:.8em;border-right:0;border-bottom:1px solid var(--rule)}.nav{flex-direction:row;overflow-x:auto}.nav button{width:auto;flex:none}.rail-foot{flex-direction:row;flex-wrap:wrap}.engine-pill{flex:1}.topbar{padding:.8em 1em}.content{padding:1em}.metric-grid{gap:.5em}.metric-card{padding:.8em}.metric-card strong{font-size:1.7rem}.editorial-hero{padding:1.35em}.editorial-hero h2{font-size:1.9rem}}
+
+</style>
+</head>
+<body>
+<div id="toasts"></div>
+<div id="app"><div class="empty">Chargement…</div></div>
+
+<script>
+/* ==================================================================
+   ÉTAT GLOBAL
+   ================================================================== */
+const State = {
+  user:null, projects:[], pid:null, folders:[], articles:[], engine:null, chatCount:0,
+  view:'dashboard', theme: localStorage.getItem('lr_theme') || 'light',
+  activeFolder:null,
+  search:{ q:'', abstract:'', limit:30, k:10, rankingMode:'balanced', sources:['OpenAlex','Crossref','arXiv','Semantic Scholar','PubMed','Europe PMC','HAL','DOAJ'], year_min:'', recency:0.25,
+            results:[], sourcesStatus:{}, semanticStatus:'', history:[], loading:false, addingTop:false },
+  analysis:{ kind:'state_of_art', byKind:{}, loading:false },
+  quick:{subject:'', axes:null, boolean_queries:null, loading:false},
+  corpusQuery:'', corpusStats:{}, corpusInsights:{}, knowledge:{built:false},
+  studio:{idea:'', focus:'', result:'', loading:false, mode:''},
+  chat:{ history:[], loading:false, loadedPid:null, loadingHistory:false },
+};
+document.documentElement.setAttribute('data-theme', State.theme);
+
+const KIND_INFO = {
+  axes:{label:'Axes de recherche', desc:"Découpe le sujet en grands axes thématiques, chacun avec ses mots-clés français/anglais et ses auteurs pionniers — la carte d'état-major avant de partir chercher."},
+  boolean_queries:{label:'Requêtes booléennes', desc:"Des requêtes prêtes à coller dans une base académique (Scopus, Web of Science, PubMed…), chacune avec l'intention qu'elle sert."},
+  ingestion:{label:'Lecture (ingestion)', desc:"Fiche de lecture par article : thèse défendue, famille méthodologique, méthode et preuves relevées dans le texte."},
+  contradictions:{label:'Contradictions', desc:"Met face à face les affirmations qui se contredisent d'un article à l'autre, avec le niveau de confiance de chaque lecture."},
+  gaps:{label:'Zones d\u2019ombre', desc:"Les questions que le corpus laisse ouvertes, et pourquoi elles restent non résolues."},
+  ontology:{label:'Ontologie du champ', desc:"La charpente du domaine : affirmation centrale, piliers, controverses, questions de frontière et lectures de départ."},
+  state_of_art:{label:'État de l’art complet', desc:"Rédige une synthèse scientifique longue, structurée, critique et référencée à partir du corpus."},
+  comparison:{label:'Comparaison finale', desc:"Tableau comparatif transversal des objectifs, méthodes, données, résultats, limites et contributions."},
+  quality_assessment:{label:'Évaluation qualité', desc:'Évalue les preuves méthodologiques disponibles, les risques de biais et les informations manquantes article par article.'},
+  research_proposals:{label:'Générateur de propositions', desc:'Génère au moins trois propositions structurées : problématique, gap prouvé, question, hypothèse falsifiable, contribution originale, méthode, modèles de référence, datasets, protocole, métriques, risques, faisabilité et références du corpus.'},
+  trends:{label:'Tendances & auteurs', desc:'Répartition temporelle des publications et auteurs les plus présents dans le corpus.'},
+  so_what:{label:'Et alors ?', desc:"Le résumé vulgarisé : ce qu'on apprend, avec quelle prudence, et pourquoi ça compte en dehors du laboratoire."},
+};
+// Les analyses de lecture profonde sont calculées à partir du corpus actif.
+const ANALYSIS_KINDS = Object.keys(KIND_INFO).filter(k => k!=='axes' && k!=='boolean_queries');
+const SOURCE_LIST = ['OpenAlex','Crossref','arXiv','Semantic Scholar','PubMed','Europe PMC','HAL','DOAJ'];
+
+/* ==================================================================
+   UTILITAIRES
+   ================================================================== */
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg, isErr){
+  const el = document.createElement('div');
+  el.className = 'toast' + (isErr?' err':'');
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .25s'; setTimeout(()=>el.remove(),250); }, 4200);
+}
+async function api(path, opts){
+  opts = opts || {};
+  const headers = opts.headers || {};
+  if(opts.json !== undefined){ headers['Content-Type']='application/json'; opts.body = JSON.stringify(opts.json); }
+  const res = await fetch(path, {method:opts.method||'GET', headers, body:opts.body, credentials:'same-origin'});
+  let data = null;
+  const ct = res.headers.get('Content-Type')||'';
+  if(ct.includes('application/json')){ try{ data = await res.json(); }catch(e){ data = null; } }
+  if(res.status === 401 && data && data.auth){ State.user=null; render(); throw new Error('auth'); }
+  if(!res.ok){ const m = (data && data.error) || ('Erreur ' + res.status); throw new Error(m); }
+  return data !== null ? data : res;
+}
+function doiUrl(doi){ if(!doi) return null; const d = doi.replace(/^https?:\/\/doi\.org\//i,''); return 'https://doi.org/' + d; }
+function fmtYear(y){ return y ? String(y) : 's.d.'; }
+function debounce(fn, ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); }; }
+function normTitle(t){ return (t||'').toLowerCase().replace(/[^a-z0-9à-ÿ]+/g,' ').trim(); }
+function engineNote(r){ return r && (r._note || r._moteur); }
+
+/* ==================================================================
+   ICONES (SVG inline, traits fins, cohérents avec le thème)
+   ================================================================== */
+const ICO = {
+  search:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg>',
+  corpus:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19.5V5.2C4 4 5 3.5 6 3.8l5 1.6 5-1.6c1-.3 2 .2 2 1.4v14.3c0 1-.8 1.4-1.7 1.1L11 19 6 20.6c-1 .3-2-.1-2-1.1Z"/><path d="M11 5.4v14"/></svg>',
+  analysis:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19V5M4 19h16M8 15v3M12 11v7M16 7v11"/></svg>',
+  chat:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h16v11H8l-4 4V5Z" stroke-linejoin="round"/></svg>',
+  export:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  warn:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 2 20h20L12 3Z" stroke-linejoin="round"/><path d="M12 10v4M12 17.3v.1"/></svg>',
+  sun:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2 12h2.4M19.6 12H22M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg>',
+  moon:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke-linejoin="round"/></svg>',
+};
+
+/* ==================================================================
+   CHARGEMENT INITIAL
+   ================================================================== */
+async function loadState(pid){
+  const q = pid ? ('?pid=' + encodeURIComponent(pid)) : '';
+  const s = await api('/api/state' + q);
+  State.user = s.user; State.projects = s.projects; State.pid = s.pid; State.folders = s.folders;
+  State.articles = s.articles; State.engine = s.engine; State.chatCount = s.chat_count; State.corpusStats=s.corpus_stats||{}; State.corpusInsights=s.corpus_insights||{}; State.knowledge=s.knowledge||{built:false};
+  const saved=s.saved_results||{};
+  State.quick={subject:'',axes:null,boolean_queries:null,loading:false};
+  State.studio={idea:'',focus:'',result:'',loading:false,mode:'',history:[]};
+  State.search.history=s.search_history||[];
+  const searchSaved=saved.search_results&&saved.search_results.result;
+  if(searchSaved){
+    State.search.q=searchSaved.query||''; State.search.abstract=searchSaved.abstract||'';
+    State.search.sources=searchSaved.sources||SOURCE_LIST.slice(0,4);
+    State.search.year_min=searchSaved.year_min||''; State.search.recency=searchSaved.recency??0.25;
+    State.search.limit=searchSaved.limit||30; State.search.rankingMode=searchSaved.ranking_mode||'balanced';
+    State.search.results=searchSaved.found||[]; State.search.sourcesStatus=searchSaved.sources_status||{};
+    State.search.semanticStatus=searchSaved.semantic_status||'';
+  } else {
+    State.search.results=[]; State.search.sourcesStatus={}; State.search.semanticStatus='';
+  }
+  State.analysis.byKind={};
+  Object.keys(KIND_INFO).forEach(k=>{if(saved[k]&&saved[k].result!==undefined)State.analysis.byKind[k]=saved[k].result;});
+  State.studio.history=s.idea_history||[];
+  const savedTest=saved.idea_test&&saved.idea_test.result;
+  const savedIdeas=saved.idea_generate&&saved.idea_generate.result;
+  const testDate=saved.idea_test&&saved.idea_test.created_at||'';
+  const ideasDate=saved.idea_generate&&saved.idea_generate.created_at||'';
+  if(savedTest||savedIdeas){
+    const useTest=!!savedTest&&(!savedIdeas||testDate>ideasDate);
+    const picked=useTest?saved.idea_test.result:saved.idea_generate.result;
+    State.studio.result=picked.result||picked;
+    State.studio.mode=useTest?'test':'generate';
+    if(useTest) State.studio.idea=picked.idea||'';
+    else State.studio.focus=picked.focus||'';
+  } else { State.studio.result=''; State.studio.mode=''; }
+  if(saved.quick_axes){State.quick.subject=saved.quick_axes.result.subject||'';State.quick.axes=saved.quick_axes.result.result||null;}
+  if(saved.quick_boolean_queries){State.quick.subject=State.quick.subject||saved.quick_boolean_queries.result.subject||'';State.quick.boolean_queries=saved.quick_boolean_queries.result.result||null;}
+  State.chat.history=[]; State.chat.loadedPid=null; State.chat.loadingHistory=false;
+  if(!State.activeFolder) State.activeFolder = 'all';
+}
+async function boot(){
+  try{
+    const me = await api('/api/me');
+    if(me.user){ await loadState(); }
+  }catch(e){ /* pas connecté */ }
+  render();
+}
+
+/* ==================================================================
+   RENDU PRINCIPAL
+   ================================================================== */
+function render(){
+  const app = document.getElementById('app');
+  if(!State.user){ app.innerHTML = renderAuth(); bindAuth(); return; }
+  app.innerHTML = renderShell();
+  bindShell();
+}
+
+/* ---------------- AUTH ---------------- */
+let authMode = 'login', authErr = '';
+function renderAuth(){
+  return `
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h1>LitReview AI</h1>
+      <p class="faint">Votre revue de littérature, du mot-clé à la synthèse.</p>
+      <div class="auth-tabs">
+        <button data-auth-tab="login" class="${authMode==='login'?'active':''}">Connexion</button>
+        <button data-auth-tab="register" class="${authMode==='register'?'active':''}">Créer un compte</button>
+      </div>
+      <form id="authForm" class="stack">
+        <div class="field"><label>Identifiant</label><input type="text" name="username" required autofocus></div>
+        <div class="field"><label>Mot de passe</label><input type="password" name="password" required></div>
+        ${authMode==='register' ? '<div class="field"><label>Confirmer le mot de passe</label><input type="password" name="password2" required></div>' : ''}
+        <div class="auth-err">${esc(authErr)}</div>
+        <button class="btn btn-primary" type="submit">${authMode==='login' ? 'Se connecter' : 'Créer le compte'}</button>
+      </form>
+    </div>
+  </div>`;
+}
+function bindAuth(){
+  document.querySelectorAll('[data-auth-tab]').forEach(b=>b.addEventListener('click', ()=>{ authMode=b.dataset.authTab; authErr=''; render(); }));
+  document.getElementById('authForm').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const body = Object.fromEntries(fd.entries());
+    try{
+      if(authMode==='login'){
+        await api('/api/login', {method:'POST', json:body});
+        await loadState(); render();
+      } else {
+        const r = await api('/api/register', {method:'POST', json:body});
+        authMode='login'; authErr=''; render(); toast(r.message || 'Compte créé.');
+      }
+    }catch(err){ authErr = err.message; render(); }
+  });
+}
+
+/* ---------------- COQUILLE (rail + topbar + contenu) ---------------- */
+function renderShell(){
+  const nav = [
+    ['dashboard','Vue d’ensemble', ICO.analysis],
+    ['search','Découverte', ICO.search],
+    ['corpus','Bibliothèque', ICO.corpus],
+    ['chat','Assistant IA', ICO.chat],
+    ['analysis','Analyse scientifique', ICO.analysis],
+    ['studio','Research Studio', ICO.chat],
+    ['export','Rapports & références', ICO.export],
+  ];
+  const eng = State.engine || {};
+  const dotClass = eng.provider==='local' ? 'dot-warn' : (eng.provider ? 'dot-ok' : 'dot-err');
+  return `
+  <div class="rail">
+    <div class="brandmark">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="1.6"><path d="M4 19.5V5.2C4 4 5 3.5 6 3.8l5 1.6 5-1.6c1-.3 2 .2 2 1.4v14.3c0 1-.8 1.4-1.7 1.1L11 19 6 20.6c-1 .3-2-.1-2-1.1Z"/></svg>
+      <div><div class="name">LitReview</div><div class="sub">assistant de revue</div></div>
+    </div>
+    <div class="project-switch">
+      <label class="faint" style="padding-left:.2em">Projet</label>
+      <select id="projectSelect">
+        ${State.projects.map(p=>`<option value="${p.id}" ${p.id===State.pid?'selected':''}>${esc(p.name)}</option>`).join('')}
+      </select>
+      <button class="btn btn-sm btn-ghost" id="newProjectBtn" style="justify-content:flex-start">+ Nouveau projet</button>
+    </div>
+    <nav class="nav">
+      ${nav.map(([k,label,ico])=>`<button data-view="${k}" class="${State.view===k?'active':''}">${ico}<span>${label}</span></button>`).join('')}
+    </nav>
+    <div class="rail-foot">
+      <div class="engine-pill" id="engineBtn" title="Voir le détail du moteur IA">
+        <span class="dot ${dotClass}"></span>
+        <div class="txt"><b>${esc(eng.label||'…')}</b><span>${eng.provider==='local' ? 'moteur local (hors-ligne)' : 'moteur actif'}</span></div>
+      </div>
+      <button class="btn btn-sm" id="themeToggle">${State.theme==='dark'?ICO.sun:ICO.moon} ${State.theme==='dark'?'Clair':'Sombre'}</button>
+      <button class="btn btn-sm btn-ghost" id="logoutBtn">Se déconnecter</button>
+    </div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <div><div class="crumb">${esc(State.user.username)} · ${State.projects.length} projet(s)</div><div class="pagehead"><h1>${titleFor(State.view)}</h1></div></div>
+      <div class="row">${State.view==='corpus' ? '<button class="btn btn-sm" id="newFolderBtn">+ Nouveau dossier</button>' : ''}</div>
+    </div>
+    <div class="content" id="viewRoot">${renderView()}</div>
+  </div>`;
+}
+function titleFor(v){
+  return {dashboard:'Vue d’ensemble du projet', search:'Découverte scientifique', corpus:'Bibliothèque du corpus', analysis:'Analyse scientifique', chat:'Assistant IA du corpus', studio:'Research Studio — tester et générer des idées', export:'Rapports & références'}[v] || '';
+}
+function bindShell(){
+  document.getElementById('projectSelect').addEventListener('change', async (e)=>{
+    // un dossier choisi dans l'ancien projet n'a aucun sens dans le nouveau :
+    // on réinitialise la portée de la Discussion pour éviter un périmètre à 0 article.
+    State.chat.fid = ''; State.chat.history = []; State.chat.loadedPid = null;
+    State.activeFolder = 'all'; State.corpusQuery = '';
+    await loadState(e.target.value); render();
+  });
+  document.getElementById('newProjectBtn').addEventListener('click', openNewProjectModal);
+  document.getElementById('engineBtn').addEventListener('click', openEngineModal);
+  document.getElementById('themeToggle').addEventListener('click', ()=>{
+    State.theme = State.theme==='dark' ? 'light' : 'dark';
+    localStorage.setItem('lr_theme', State.theme);
+    document.documentElement.setAttribute('data-theme', State.theme);
+    render();
+  });
+  document.getElementById('logoutBtn').addEventListener('click', async ()=>{ await api('/api/logout',{method:'POST'}); State.user=null; render(); });
+  document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click', ()=>{ State.view=b.dataset.view; render(); }));
+  const nf = document.getElementById('newFolderBtn'); if(nf) nf.addEventListener('click', openNewFolderModal);
+  bindView();
+}
+
+/* ==================================================================
+   VUES
+   ================================================================== */
+function renderView(){
+  if(!State.pid && State.view!=='search' ){
+    // on autorise quand même la recherche sans projet ; le reste a besoin d'un projet
+  }
+  if(State.projects.length===0 && State.view!=='search'){
+    return emptyState("Créez un premier projet pour commencer à constituer votre corpus.", "+ Créer un projet", 'createProjectEmptyBtn');
+  }
+  switch(State.view){
+    case 'dashboard': return renderDashboard();
+    case 'search': return renderSearch();
+    case 'corpus': return renderCorpus();
+    case 'analysis': return renderAnalysis();
+    case 'chat': return renderChat();
+    case 'studio': return renderStudio();
+    case 'export': return renderExport();
+    default: return '';
+  }
+}
+function bindView(){
+  switch(State.view){
+    case 'dashboard': return bindDashboard();
+    case 'search': return bindSearch();
+    case 'corpus': return bindCorpus();
+    case 'analysis': return bindAnalysis();
+    case 'chat': return bindChat();
+    case 'studio': return bindStudio();
+    case 'export': return bindExport();
+  }
+  const ce = document.getElementById('createProjectEmptyBtn'); if(ce) ce.addEventListener('click', openNewProjectModal);
+}
+function emptyState(msg, btnLabel, btnId){
+  return `<div class="empty"><div>${msg}</div>${btnLabel?`<div style="margin-top:1em"><button class="btn btn-primary" id="${btnId}">${btnLabel}</button></div>`:''}</div>`;
+}
+
+/* ---------------- DASHBOARD / CORPUS INTELLIGENCE ---------------- */
+function renderDashboard(){
+  const st=State.corpusStats||{}, years=st.years||{}, sources=Object.entries(st.sources||{}).sort((a,b)=>b[1]-a[1]);
+  const coverage=st.total?Math.round(100*(st.with_full_text||0)/st.total):0;
+  return `<section class="editorial-hero"><div class="eyebrow">Research workspace · ${esc((State.projects.find(p=>p.id===State.pid)||{}).name||'Projet')}</div><h2>De la littérature aux décisions scientifiques.</h2><p>Une vue consolidée de votre bibliothèque, de la couverture documentaire et de la mémoire que l'assistant peut mobiliser.</p><div class="hero-actions"><button class="btn btn-primary" data-go="search">Lancer une découverte</button><button class="btn" data-go="studio">Tester une idée</button></div></section>
+  <div class="metric-grid">
+    ${[['Articles',st.total||0,'Documents dans le corpus'],['Texte intégral',st.with_full_text||0,coverage+'% du corpus'],['Abstracts',st.with_abstract||0,'Résumé disponible'],['DOI',st.with_doi||0,'Identifiant vérifiable']].map(([n,v,d])=>`<div class="metric-card"><span>${n}</span><strong>${v}</strong><small>${d}</small></div>`).join('')}
+  </div>
+  <div class="dashboard-grid">
+    <section class="editorial-panel"><div class="spread"><div><div class="eyebrow">Corpus intelligence</div><h3>Mémoire scientifique globale</h3></div><span class="chip ${State.knowledge.built?'chip-teal':'chip-brass'}">${State.knowledge.built?'Construite':'À construire'}</span></div>
+      <p>Chaque article est traité par lots, puis les synthèses intermédiaires sont fusionnées. L'assistant peut ainsi exploiter une mémoire couvrant tout le corpus, au lieu de lire seulement les premiers documents.</p>
+      <div class="row"><button class="btn btn-primary" id="buildKnowledgeBtn" ${!st.total?'disabled':''}>Construire / actualiser la mémoire</button><span class="faint">${State.knowledge.built?'Dernière version : '+esc(State.knowledge.created_at||'disponible'):'Nécessite un moteur IA configuré'}</span></div>
+      <p class="micro-note">Le calcul peut déclencher plusieurs appels au moteur IA selon le nombre d'articles. Les textes absents restent représentés par leurs abstracts ou métadonnées.</p>
+    </section>
+    <section class="editorial-panel"><div class="eyebrow">Couverture documentaire</div><h3>Qualité des sources</h3>
+      <div class="coverage-row"><span>Texte intégral extrait</span><b>${st.with_full_text||0}/${st.total||0}</b></div><div class="coverage-track"><i style="width:${coverage}%"></i></div>
+      <div class="coverage-row"><span>Abstract disponible</span><b>${st.with_abstract||0}/${st.total||0}</b></div>
+      <div class="coverage-row"><span>PDF local</span><b>${st.with_pdf||0}/${st.total||0}</b></div>
+      <div class="coverage-row"><span>DOI</span><b>${st.with_doi||0}/${st.total||0}</b></div>
+      <p class="micro-note">Période couverte : ${esc(years.from||'—')} – ${esc(years.to||'—')}</p>
+    </section>
+    <section class="editorial-panel"><div class="eyebrow">Provenance</div><h3>Sources du corpus</h3>${sources.length?sources.map(([name,count])=>`<div class="coverage-row"><span>${esc(name)}</span><b>${count}</b></div>`).join(''):'<p class="faint">Aucune source renseignée.</p>'}</section>
+    <section class="editorial-panel"><div class="eyebrow">Exploration méthodologique</div><h3>Datasets et méthodes repérés</h3><div class="insight-columns"><div><b>Indices de datasets</b>${(State.corpusInsights.datasets_signals||[]).map(x=>`<div class="coverage-row"><span>${esc(x.term)}</span><b>${x.articles}</b></div>`).join('')||'<p class="faint">Aucune mention détectée.</p>'}</div><div><b>Familles de méthodes</b>${(State.corpusInsights.methods_signals||[]).map(x=>`<div class="coverage-row"><span>${esc(x.term)}</span><b>${x.articles}</b></div>`).join('')||'<p class="faint">Aucune mention détectée.</p>'}</div></div><p class="micro-note">Détection lexicale indicative : les résultats doivent être confirmés dans les textes originaux.</p></section>
+    <section class="editorial-panel"><div class="eyebrow">Chronologie & influence</div><h3>Évolution des publications</h3><div class="timeline-bars">${(State.corpusInsights.timeline||[]).map(x=>`<div class="timeline-item"><span>${esc(x.year)}</span><i><b style="width:${Math.max(3,100*x.count/Math.max(1,...(State.corpusInsights.timeline||[]).map(y=>y.count)))}%"></b></i><strong>${x.count}</strong></div>`).join('')||'<p class="faint">Années de publication non renseignées.</p>'}</div><h4 style="margin-top:1em">Publications les plus citées</h4>${(State.corpusInsights.top_cited||[]).map(x=>`<div class="coverage-row"><span>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)} · ${esc(x.year||'N/D')}</span><b>${x.citations}</b></div>`).join('')||'<p class="faint">Pas de citations renseignées.</p>'}<p class="micro-note">Ce n'est pas un graphe de citations : seules les valeurs présentes dans les métadonnées sont affichées.</p></section>
+    <section class="editorial-panel"><div class="eyebrow">Prochaines étapes</div><h3>Votre parcours de recherche</h3><ol class="editorial-steps"><li>Élargir la recherche et importer les publications pertinentes.</li><li>Construire la mémoire de l'ensemble du corpus.</li><li>Comparer les méthodes, preuves, limites et résultats.</li><li>Tester les idées et générer des propositions à partir des gaps.</li></ol></section>
+  </div>`;
+}
+function bindDashboard(){
+  document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{State.view=b.dataset.go;render();}));
+  const btn=document.getElementById('buildKnowledgeBtn'); if(btn) btn.addEventListener('click',async()=>{
+    btn.disabled=true;btn.textContent='Construction de la mémoire…';
+    try{const r=await api('/api/knowledge/build',{method:'POST',json:{pid:State.pid}});State.knowledge={built:true,created_at:new Date().toLocaleString(),article_count:r.article_count};toast(`Mémoire construite à partir de ${r.article_count} articles (${r.batches} lots).`);await loadState(State.pid);}
+    catch(e){toast(e.message,true);}finally{render();}
+  });
+}
+
+/* ---------------- RESEARCH STUDIO ---------------- */
+function renderStudio(){
+  const st=State.studio;
+  return `<section class="editorial-hero studio-hero"><div class="eyebrow">Research Studio · Idea intelligence</div><h2>Une idée mérite mieux qu'une simple recherche par mots-clés.</h2><p>Testez sa proximité avec les travaux existants, identifiez les composants déjà étudiés et faites émerger des propositions à partir des lacunes du corpus.</p></section>
+  <section class="editorial-panel studio-input"><div class="eyebrow">01 · Évaluation d'une idée</div><h3>Décrivez votre idée de recherche</h3><p class="micro-note">Pour une évaluation réellement corpus-wide, construisez d'abord la mémoire globale depuis « Vue d’ensemble ».</p><textarea id="ideaInput" rows="6" placeholder="Décrivez le problème, le domaine, les données envisagées, la méthode ou la contribution souhaitée…">${esc(st.idea)}</textarea>
+    <div class="row"><button class="btn btn-primary" id="testIdeaBtn" ${st.loading?'disabled':''}>${st.loading&&st.mode==='test'?'Analyse en cours…':'Tester cette idée'}</button><span class="faint">Compare l'idée à l'ensemble du corpus et signale les preuves manquantes.</span></div><div id="studioExternalLinks">${renderExternalDiscovery(st.idea)}</div></section>
+  <section class="editorial-panel"><div class="eyebrow">02 · Génération guidée par les lacunes</div><h3>Générer des idées à partir des research gaps</h3><p>Le moteur s'appuie sur les limitations, questions ouvertes et divergences du corpus pour proposer des sujets, hypothèses et protocoles expérimentaux.</p><div class="field"><label>Orientation facultative</label><input id="ideaFocus" type="text" value="${esc(st.focus)}" placeholder="Ex. multimodalité, faible coût, généralisation, données ouvertes…"></div><div class="row"><button class="btn btn-primary" id="generateIdeasBtn" ${st.loading?'disabled':''}>${st.loading&&st.mode==='generate'?'Génération…':'Générer 5 idées de recherche'}</button><span class="faint">Chaque idée inclut problème, gap, hypothèse, contribution, méthode, datasets et protocole.</span></div></section>
+  ${st.history&&st.history.length?`<section class="editorial-panel"><div class="eyebrow">Historique des idées générées</div><div class="row" style="flex-wrap:wrap">${st.history.map((h,i)=>`<button type="button" class="btn btn-sm" data-idea-history="${i}">${esc((h.result&&h.result.focus)||'Idées générées')} · ${esc((h.created_at||'').slice(0,10))}</button>`).join('')}</div></section>`:''}
+  ${st.result?`<section class="editorial-panel idea-result"><div class="spread"><div><div class="eyebrow">Résultat scientifique</div><h3>${st.mode==='test'?'Évaluation de votre idée':'Propositions de recherche'}</h3></div><button class="btn btn-sm" id="copyIdeaResult">Copier le rapport</button></div>${renderLongform(st.result)}</section>`:''}`;
+}
+function bindStudio(){
+  bindSavedSearch();
+  document.querySelectorAll('[data-idea-history]').forEach(b=>b.addEventListener('click',()=>{
+    const h=State.studio.history[parseInt(b.dataset.ideaHistory,10)];if(!h||!h.result)return;
+    State.studio.result=h.result.result||h.result;State.studio.mode='generate';State.studio.focus=h.result.focus||'';render();
+  }));
+  const idea=document.getElementById('ideaInput'), focus=document.getElementById('ideaFocus');
+  if(idea)idea.addEventListener('input',()=>{State.studio.idea=idea.value;const box=document.getElementById('studioExternalLinks');if(box){box.innerHTML=renderExternalDiscovery(idea.value);bindSavedSearch();}});
+  if(focus)focus.addEventListener('input',()=>State.studio.focus=focus.value);
+  const run=async(mode)=>{
+    State.studio.idea=idea?idea.value:State.studio.idea;State.studio.focus=focus?focus.value:State.studio.focus;
+    if(mode==='test'&&State.studio.idea.trim().length<20){toast('Décrivez votre idée en au moins 20 caractères.',true);return;}
+    State.studio.loading=true;State.studio.mode=mode;render();
+    try{const endpoint=mode==='test'?'/api/idea/test':'/api/idea/generate';const payload=mode==='test'?{pid:State.pid,idea:State.studio.idea}:{pid:State.pid,focus:State.studio.focus};const r=await api(endpoint,{method:'POST',json:payload});State.studio.result=r.result;toast(mode==='test'?`Idée comparée à ${r.corpus_count} articles.`:`Idées générées à partir de ${r.corpus_count} articles.`);}
+    catch(e){toast(e.message,true);}finally{State.studio.loading=false;render();}
+  };
+  const test=document.getElementById('testIdeaBtn'), gen=document.getElementById('generateIdeasBtn');if(test)test.addEventListener('click',()=>run('test'));if(gen)gen.addEventListener('click',()=>run('generate'));
+  const copy=document.getElementById('copyIdeaResult');if(copy)copy.addEventListener('click',()=>navigator.clipboard.writeText(State.studio.result||'').then(()=>toast('Rapport copié.')));
+}
+
+/* ---------------- RECHERCHE ---------------- */
+function externalSearchTargets(query){
+  const q=encodeURIComponent((query||'').trim());
+  if(!q) return [];
+  return [
+    ['Google Scholar',`https://scholar.google.com/scholar?q=${q}`,'Multidisciplinaire'],
+    ['Semantic Scholar',`https://www.semanticscholar.org/search?q=${q}`,'Recherche sémantique'],
+    ['OpenAlex',`https://openalex.org/works?search=${q}`,'Catalogue ouvert'],
+    ['CORE',`https://core.ac.uk/search?q=${q}`,'Textes en accès ouvert'],
+    ['PubMed',`https://pubmed.ncbi.nlm.nih.gov/?term=${q}`,'Biomédical'],
+    ['IEEE Xplore',`https://ieeexplore.ieee.org/search/searchresult.jsp?queryText=${q}`,'Ingénierie / informatique'],
+    ['ACM Digital Library',`https://dl.acm.org/action/doSearch?AllField=${q}`,'Informatique'],
+    ['SpringerLink',`https://link.springer.com/search?query=${q}`,'Multidisciplinaire'],
+    ['ScienceDirect',`https://www.sciencedirect.com/search?qs=${q}`,'Multidisciplinaire'],
+    ['Wiley Online Library',`https://onlinelibrary.wiley.com/action/doSearch?AllField=${q}`,'Multidisciplinaire'],
+    ['DOAJ',`https://doaj.org/search/articles?q=${q}`,'Open access'],
+    ['HAL',`https://hal.science/search/index/?q=${q}`,'Archives ouvertes'],
+    ['Europe PMC',`https://europepmc.org/search?query=${q}`,'Sciences de la vie']
+  ];
+}
+function renderExternalDiscovery(query){
+  const items=externalSearchTargets(query);
+  return `<div class="external-discovery"><div class="spread"><div><div class="eyebrow">Recherche élargie</div><h3>Explorer les plateformes scientifiques</h3><p class="faint">Liens directs vers les interfaces publiques. Ces recherches s'ouvrent sur les sites concernés : elles ne sont pas importées automatiquement dans le corpus.</p></div><span class="chip">Sans nouvelle clé API</span></div>
+    ${items.length?`<div class="external-links">${items.map(([name,url,scope])=>`<a class="external-link" href="${url}" target="_blank" rel="noopener noreferrer"><b>${esc(name)}</b><span>${esc(scope)} ↗</span></a>`).join('')}</div><div class="row" style="margin-top:.7em"><button type="button" class="btn btn-sm" id="saveSearchQuery">Suivre cette recherche</button><span class="faint">Enregistrement local dans ce navigateur, sans alerte automatique.</span></div>`:`<div class="faint">Saisissez un sujet pour préparer les liens de recherche.</div>`}
+    ${renderSavedSearches()}</div>`;
+}
+
+function getSavedSearches(){try{return JSON.parse(localStorage.getItem('lr_saved_searches')||'[]')}catch(e){return []}}
+function renderSavedSearches(){const items=getSavedSearches();if(!items.length)return '';return `<div class="saved-searches"><b>Recherches suivies dans ce navigateur</b>${items.slice(0,8).map((x,i)=>`<a href="https://scholar.google.com/scholar?q=${encodeURIComponent(x.query)}" target="_blank" rel="noopener">${esc(x.query)} ↗</a>`).join('')}</div>`}
+function bindSavedSearch(){const b=document.getElementById('saveSearchQuery');if(!b)return;b.addEventListener('click',()=>{const searchQ=document.querySelector('#searchForm input[name=q]')?.value||'';const searchA=document.querySelector('#searchForm textarea[name=abstract]')?.value||'';const studioQ=document.getElementById('ideaInput')?.value||'';const query=(State.view==='studio'?studioQ:(searchQ||searchA)).trim();if(!query){toast('Saisissez un sujet avant de suivre la recherche.',true);return;}const items=getSavedSearches().filter(x=>x.query!==query);items.unshift({query,created_at:new Date().toISOString()});localStorage.setItem('lr_saved_searches',JSON.stringify(items.slice(0,20)));toast('Recherche enregistrée dans ce navigateur.');render();});}
+
+function renderSourceStatus(){
+  const st = State.search.sourcesStatus || {};
+  const keys = Object.keys(st);
+  if(!keys.length) return '';
+  return `<div class="source-status" style="margin:.7em 0 1em">${keys.map(k=>{
+    const s = st[k];
+    return `<span class="s-item ${s.ok?'':'has-err'}" ${s.error?`title="${esc(s.error)}"`:''}>
+      <span class="dot ${s.ok?'dot-ok':'dot-err'}"></span>${esc(k)} — ${s.ok ? (s.count+' résultat'+(s.count>1?'s':'')) : 'échec'}
+    </span>`;
+  }).join('')}</div>`;
+}
+function renderSearch(){
+  const s = State.search;
+  const results = s.results;
+  return `
+  <div class="card card-pad" style="margin-bottom:1.1em">
+    <form id="searchForm" class="stack">
+      <div class="row" style="align-items:flex-end">
+        <div class="field" style="flex:1; min-width:220px">
+          <label>Titre ou sujet de recherche</label>
+          <input type="text" name="q" value="${esc(s.q)}" placeholder="Titre, mots-clés ou idée de recherche">
+        </div>
+        <div class="field" style="width:130px"><label>Articles à retourner</label><input type="number" name="limit" min="1" max="100" value="${s.limit}"></div>
+        <div class="field" style="width:120px"><label>Depuis l'année</label><input type="number" name="year_min" value="${esc(s.year_min)}" placeholder="2020"></div>
+        <button class="btn btn-primary" type="submit">${s.loading?'<span class="spinner"></span>':'Rechercher'}</button>
+      </div>
+      <div class="field">
+        <label>Abstract / résumé de votre idée (optionnel)</label>
+        <textarea name="abstract" rows="4" placeholder="Collez ici votre abstract, problématique ou description de l'idée. La recherche combinera le titre/sujet et le contenu sémantique du résumé.">${esc(s.abstract)}</textarea>
+      </div>
+      <div class="field">
+        <label>Mode de classement des articles</label>
+        <div class="row" id="rankingModes">
+          <button type="button" class="btn btn-sm ${s.rankingMode==='relevance'?'btn-primary':''}" data-rank-mode="relevance">Pertinence scientifique</button>
+          <button type="button" class="btn btn-sm ${s.rankingMode==='influence'?'btn-primary':''}" data-rank-mode="influence">Influence scientifique</button>
+          <button type="button" class="btn btn-sm ${s.rankingMode==='balanced'?'btn-primary':''}" data-rank-mode="balanced">Équilibré</button>
+        </div>
+        <p class="faint">Influence : citations et complétude des métadonnées disponibles (pas un classement de prestige des revues/auteurs). Équilibré : pertinence, influence, récence et diversité des méthodes.</p>
+      </div>
+      <div class="row" style="align-items:center">
+        <div class="field" style="min-width:220px;flex:1"><label>Poids de la récence (${s.recency})</label><input type="range" min="0" max="1" step="0.05" name="recency" value="${s.recency}"></div>
+        ${SOURCE_LIST.map(src=>`<label class="chip" style="cursor:pointer"><input type="checkbox" value="${src}" ${s.sources.includes(src)?'checked':''} style="margin-right:.35em"> ${src}</label>`).join('')}
+      </div>
+    </form>
+    ${renderSourceStatus()}
+    ${s.semanticStatus?`<div class="faint" style="margin-top:.5em">Classement sémantique : ${esc(s.semanticStatus)}</div>`:''}
+    ${renderExternalDiscovery(s.q || s.abstract)}
+    ${s.history&&s.history.length?`<div class="saved-search-history"><div class="eyebrow">Historique sauvegardé dans le projet</div><div class="row" style="flex-wrap:wrap">${s.history.map((h,i)=>{const x=h.result||{};return `<button type="button" class="btn btn-sm" data-search-history="${i}">${esc(x.query||x.abstract||'Recherche')} · ${x.total||0} résultat(s) · ${esc((h.created_at||'').slice(0,10))}</button>`}).join('')}</div></div>`:''}
+  </div>
+  ${s.loading ? `<div class="empty"><span class="spinner"></span><div style="margin-top:.6em">Recherche et classement des publications…</div></div>` : ''}
+  ${(!s.loading && results.length===0) ? emptyState("Saisissez un titre/sujet ou un abstract pour rechercher les publications pertinentes.") : ''}
+  ${(!s.loading && results.length>0) ? `
+    <div class="spread" style="margin-bottom:.6em;align-items:flex-end">
+      <div class="faint">${results.length} résultat(s) · mode : ${s.rankingMode==='relevance'?'Pertinence scientifique':(s.rankingMode==='influence'?'Influence scientifique':'Équilibré')}.</div>
+      <div class="row">
+        <div class="field" style="width:110px"><label>Nombre de nouveaux articles à ajouter</label><input id="topKInput" type="number" min="1" max="${results.length}" value="${Math.min(s.k,results.length)}"></div>
+        <button class="btn btn-primary btn-sm" id="addTopBtn" ${s.addingTop||!State.pid?'disabled title="Créez ou sélectionnez un projet"':''}>${s.addingTop?'<span class="spinner"></span>':'Ajouter les K meilleurs au corpus'}</button>
+      </div>
+    </div>
+    <div id="resultsList">${results.map((r,i)=>renderResultCard(r,i)).join('')}</div>
+  ` : ''}`;
+}
+function scorePct(score){ return Math.max(3, Math.min(100, Math.round((score||0)*100))); }
+function renderResultCard(r, i){
+  const url = r.url || r.pdf_url || doiUrl(r.doi);
+  const srcs = r._sources ? [...new Set(r._sources)] : (r.source ? [r.source] : []);
+  return `
+  <div class="result-card">
+    <div class="rank-badge ${i<3?'top':''}">${i+1}</div>
+    <div class="result-main">
+      <div class="result-title">${url?`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(r.title||'Titre non renseigné')}</a>`:esc(r.title||'Titre non renseigné')}</div>
+      <div class="result-meta">${esc(r.authors||'Auteurs non renseignés')} · ${fmtYear(r.year)}${r.journal?(' · '+esc(r.journal)):''}${r.publisher?(' · '+esc(r.publisher)):''}${(r.citations!=null)?(' · '+r.citations+' citations'):''}</div>
+      <div class="result-meta">${r.doi?`<a href="${esc(doiUrl(r.doi))}" target="_blank" rel="noopener">doi.org/${esc(r.doi)}</a>`:'<span class="faint">pas de DOI</span>'}${r.pdf_url?` · <a href="${esc(r.pdf_url)}" target="_blank" rel="noopener">PDF en accès libre</a>`:''}</div>
+      ${r.abstract?`<div class="result-abs">${esc(r.abstract.slice(0,320))}${r.abstract.length>320?'…':''}</div>`:''}
+      <div class="relevance"><span class="faint">score global</span><div class="bar"><i style="width:${scorePct(r.score)}%"></i></div><span class="faint">${scorePct(r.score)}%</span>${r.semantic_score!=null?`<span class="chip chip-teal">BGE ${scorePct(r.semantic_score)}%</span>`:''}</div>
+      <div class="row" style="gap:.35em;margin-top:.25em"><span class="chip">Pertinence ${scorePct(r.relevance_score)}%</span><span class="chip">Citations ${scorePct(r.citation_score)}%</span><span class="chip">Récence ${scorePct(r.recency_score)}%</span></div>
+      <div class="sources-row">${srcs.map(s=>`<span class="chip">${esc(s)}</span>`).join('')}</div>
+    </div>
+    <div class="result-actions">
+      <button class="btn btn-sm btn-ghost" data-exclude-idx="${i}">Exclure</button>
+      <button class="btn btn-sm btn-primary" data-add-idx="${i}" ${State.pid?'':'disabled title="Créez ou sélectionnez un projet pour ajouter des articles"'}>+ Ajouter au corpus</button>
+    </div>
+  </div>`;
+}
+function bindSearch(){
+  bindSavedSearch();
+  document.querySelectorAll('[data-search-history]').forEach(b=>b.addEventListener('click',()=>{
+    const item=State.search.history[parseInt(b.dataset.searchHistory,10)];
+    const x=item&&item.result;if(!x)return;
+    State.search.q=x.query||'';State.search.abstract=x.abstract||'';State.search.sources=x.sources||SOURCE_LIST.slice(0,4);
+    State.search.year_min=x.year_min||'';State.search.recency=x.recency??0.25;State.search.limit=x.limit||30;
+    State.search.rankingMode=x.ranking_mode||'balanced';State.search.results=x.found||[];
+    State.search.sourcesStatus=x.sources_status||{};State.search.semanticStatus=x.semantic_status||'';
+    render();
+  }));
+  document.querySelectorAll('[data-rank-mode]').forEach(b=>b.addEventListener('click',()=>{
+    State.search.rankingMode=b.dataset.rankMode;
+    if(State.search.results.length){
+      const form=document.getElementById('searchForm');
+      if(form) form.requestSubmit(); else render();
+    } else render();
+  }));
+  const form = document.getElementById('searchForm');
+  form.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const fd = new FormData(form);
+    State.search.q = (fd.get('q')||'').trim();
+    State.search.abstract = (fd.get('abstract')||'').trim();
+    State.search.limit = Math.max(1,Math.min(100,parseInt(fd.get('limit')||'30',10)));
+    State.search.year_min = fd.get('year_min')||'';
+    State.search.recency = parseFloat(fd.get('recency')||'0.25');
+    State.search.sources = Array.from(form.querySelectorAll('input[type=checkbox]:checked')).map(c=>c.value);
+    State.search.loading = true; render();
+    try{
+      const r = await api('/api/search', {method:'POST', json:{pid:State.pid, q:State.search.q, abstract:State.search.abstract, sources:State.search.sources, year_min:State.search.year_min, recency:State.search.recency, limit:State.search.limit, ranking_mode:State.search.rankingMode}});
+      State.search.results = r.found || []; State.search.sourcesStatus = r.sources_status || {}; State.search.semanticStatus = r.semantic_status || '';
+      if(State.search.sources.length===1 && r.found.length===0){
+        const st = (r.sources_status||{})[State.search.sources[0]];
+        if(st && !st.ok) toast(st.error, true);
+      }
+    }catch(err){ toast(err.message, true); }
+    State.search.loading = false; render();
+  });
+  const addTop = document.getElementById('addTopBtn');
+  if(addTop) addTop.addEventListener('click', async ()=>{
+    const k = Math.max(1,Math.min(State.search.results.length,parseInt(document.getElementById('topKInput').value||'10',10)));
+    State.search.k = k; State.search.addingTop = true; render();
+    try{
+      const r = await api('/api/search/add_top', {method:'POST', json:{pid:State.pid, k, articles:State.search.results}});
+      toast(`${r.added} nouvel(aux) article(s) ajouté(s) · ${r.duplicates} déjà présents ignorés. ${r.remaining_needed ? 'Il manque '+r.remaining_needed+' article(s) : élargissez la recherche.' : ''}`);
+      await loadState(State.pid);
+    }catch(err){ toast(err.message,true); }
+    State.search.addingTop = false; render();
+  });
+  document.querySelectorAll('[data-exclude-idx]').forEach(b=>b.addEventListener('click', async ()=>{
+    const article=State.search.results[parseInt(b.dataset.excludeIdx,10)];
+    const reason=prompt('Motif d’exclusion (facultatif) :','');
+    try{ await api('/api/screening/decision',{method:'POST',json:{pid:State.pid,article,status:'excluded',reason:reason||''}}); toast('Article marqué comme exclu du screening.'); }
+    catch(err){toast(err.message,true);}
+  }));
+  document.querySelectorAll('[data-add-idx]').forEach(b=>b.addEventListener('click', async ()=>{
+    const r = State.search.results[parseInt(b.dataset.addIdx,10)];
+    try{
+      const added = await api('/api/article/add', {method:'POST', json:{pid:State.pid, article:r}});
+      toast(added.duplicate ? 'Article refusé : déjà présent dans le corpus.' : 'Article ajouté au corpus.'); await loadState(State.pid);
+    }catch(err){ toast(err.message, true); }
+  }));
+}
+
+/* ---------------- CORPUS ---------------- */
+function renderCorpus(){
+  const folders = State.folders;
+  const active = State.activeFolder;
+  const folderList = active==='all' ? State.articles : State.articles.filter(a=>String(a.folder_id)===String(active));
+  const q=(State.corpusQuery||'').trim().toLowerCase();
+  const list=folderList.filter(a=>!q || [a.title,a.authors,a.abstract,a.doi,a.journal,a.year,a.source].some(v=>String(v||'').toLowerCase().includes(q)));
+  return `
+  <div class="spread" style="margin-bottom:.8em;align-items:flex-end">
+    <div class="field" style="flex:1;min-width:240px"><label>Rechercher dans le corpus</label><input id="corpusSearch" type="search" value="${esc(State.corpusQuery)}" placeholder="Titre, auteur, DOI, revue, année, abstract..."></div>
+    <div class="row"><button class="btn btn-primary" id="importPdfBtn">Importer un ou plusieurs PDF</button><input type="file" id="pdfInput" accept="application/pdf,.pdf" multiple hidden></div>
+  </div>
+  <div class="folders-row">
+    <button class="folder-pill ${active==='all'?'active':''}" data-folder="all">Tous (${State.articles.length})</button>
+    ${folders.map(f=>`<button class="folder-pill ${String(active)===String(f.id)?'active':''}" data-folder="${f.id}">${esc(f.name)} (${State.articles.filter(a=>String(a.folder_id)===String(f.id)).length})</button>`).join('')}
+  </div>
+  <div class="faint" style="margin:.5em 0">${list.length} article(s) affiché(s) sur ${folderList.length} dans cette vue. Les PDF importés sans dossier sont rangés dans « Tous ».</div>
+  ${list.length===0 ? emptyState(q?"Aucun article ne correspond à cette recherche.":"Aucun article ici pour l'instant. Recherchez des publications ou importez un PDF.") : `<div id="corpusList">${list.map(renderCorpusCard).join('')}</div>`}`;
+}
+function renderCorpusCard(a){
+  const external = a.url || a.pdf_url || (a.doi?doiUrl(a.doi):null);
+  return `
+  <div class="result-card">
+    <div class="rank-badge">${a.has_pdf?'PDF':'—'}</div>
+    <div class="result-main">
+      <div class="result-title">${esc(a.title||'Titre non renseigné')}</div>
+      <div class="result-meta">${esc(a.authors||'Auteurs non renseignés')} · ${fmtYear(a.year)}${a.journal?(' · '+esc(a.journal)):''}${a.folder_name?(' · '+esc(a.folder_name)):''}</div>
+      <div class="row" style="margin-top:.35em"><span class="chip ${a.has_text?'chip-teal':(a.abstract?'chip-brass':'')}">${esc(a.evidence_level||'métadonnées uniquement')}</span></div>
+      <div class="result-meta">${a.doi?`<a href="${esc(doiUrl(a.doi))}" target="_blank" rel="noopener">doi.org/${esc(a.doi)}</a>`:'<span class="faint">pas de DOI</span>'} ${a.source?('· '+esc(a.source)):''}</div>
+      ${a.abstract?`<div class="result-abs">${esc(a.abstract.slice(0,260))}${a.abstract.length>260?'…':''}</div>`:''}
+      <div class="row" style="margin-top:.55em">
+        <button class="btn btn-sm" data-read-article="${a.id}" data-read-label="${a.has_text?'Lire le texte intégral':'Lire l’abstract / notes'}">${a.has_text?'Lire le texte intégral':'Lire l’abstract / notes'}</button>
+        ${a.has_pdf?`<a class="btn btn-sm" href="/api/pdf/${a.id}" target="_blank" rel="noopener">Ouvrir le PDF original</a>`:''}
+        ${external?`<a class="btn btn-sm btn-ghost" href="${esc(external)}" target="_blank" rel="noopener">Source en ligne</a>`:''}
+        <a class="btn btn-sm btn-ghost" href="https://scholar.google.com/scholar?q=${encodeURIComponent('"'+(a.title||'')+'"')}" target="_blank" rel="noopener">Explorer citations / travaux proches</a>
+        <button class="btn btn-sm btn-danger" data-delete-article="${a.id}">Supprimer du corpus</button>
+      </div>
+    </div>
+  </div>`;
+}
+async function openArticleTextModal(articleId,title,text,truncated){
+  const wrap=document.createElement('div'); wrap.className='modal-backdrop';
+  wrap.innerHTML=`<div class="modal" style="max-width:980px;max-height:90vh;overflow:auto"><div class="spread"><div><div class="eyebrow">Lecture & annotation</div><h3>${esc(title||'Texte intégral')}</h3></div><button class="btn btn-sm" data-close>Fermer</button></div>${truncated?'<p class="faint">Aperçu limité à 100 000 caractères. Ouvrez le PDF original pour consulter la suite.</p>':''}<div class="reader-layout"><div class="reader-text" style="white-space:pre-wrap;line-height:1.68">${esc(text||'Aucun texte extrait. Importez le PDF original.')}</div><aside class="reader-notes"><h4>Notes de lecture</h4><textarea id="articleNoteInput" rows="5" placeholder="Observation, citation à vérifier, idée, limite méthodologique…"></textarea><button class="btn btn-primary btn-sm" id="saveArticleNote">Enregistrer la note</button><div id="articleNotesList" class="notes-list"><span class="faint">Chargement des notes…</span></div></aside></div></div>`;
+  document.body.appendChild(wrap); wrap.addEventListener('click',e=>{if(e.target===wrap)wrap.remove();}); wrap.querySelector('[data-close]').addEventListener('click',()=>wrap.remove());
+  const list=wrap.querySelector('#articleNotesList');
+  const paint=notes=>{list.innerHTML=notes.length?notes.map(n=>`<div class="note-item"><div>${esc(n.note)}</div><small>${esc(n.created_at||'')}</small><button class="btn btn-sm btn-ghost" data-delete-note="${n.id}">Supprimer</button></div>`).join(''):'<span class="faint">Aucune note pour cet article.</span>';list.querySelectorAll('[data-delete-note]').forEach(b=>b.addEventListener('click',async()=>{try{const r=await api('/api/article/note/delete',{method:'POST',json:{article_id:articleId,note_id:Number(b.dataset.deleteNote)}});paint(r.notes||[]);}catch(e){toast(e.message,true);}}));};
+  try{const r=await api(`/api/article/notes?aid=${articleId}`);paint(r.notes||[]);}catch(e){list.textContent='Impossible de charger les notes : '+e.message;}
+  wrap.querySelector('#saveArticleNote').addEventListener('click',async()=>{const note=wrap.querySelector('#articleNoteInput').value.trim();if(!note)return;try{const r=await api('/api/article/note',{method:'POST',json:{article_id:articleId,note}});paint(r.notes||[]);wrap.querySelector('#articleNoteInput').value='';toast('Note enregistrée.');}catch(e){toast(e.message,true);}});
+}
+function bindCorpus(){
+  document.querySelectorAll('[data-folder]').forEach(b=>b.addEventListener('click', ()=>{ State.activeFolder=b.dataset.folder; render(); }));
+  const search=document.getElementById('corpusSearch');
+  if(search) search.addEventListener('input',()=>{State.corpusQuery=search.value; const pos=search.selectionStart; render(); const next=document.getElementById('corpusSearch'); if(next){next.focus();next.setSelectionRange(pos,pos);}});
+  const importBtn=document.getElementById('importPdfBtn'), up=document.getElementById('pdfInput');
+  if(importBtn&&up) importBtn.addEventListener('click',()=>up.click());
+  if(up) up.addEventListener('change', async ()=>{
+    const files=Array.from(up.files||[]); if(!files.length)return;
+    for(const file of files){
+      try{
+        const buf=await file.arrayBuffer();
+        const r=await api(`/api/pdf/upload?pid=${State.pid}&name=${encodeURIComponent(file.name)}`,{method:'POST',body:buf});
+        toast(r.duplicate?'Déjà présent : '+file.name:'PDF importé : '+file.name);
+      }catch(err){toast(file.name+' : '+err.message,true);}
+    }
+    up.value=''; await loadState(State.pid); render();
+  });
+  document.querySelectorAll('[data-delete-article]').forEach(b=>b.addEventListener('click',async()=>{
+    const id=Number(b.dataset.deleteArticle); const article=State.articles.find(x=>Number(x.id)===id);
+    if(!confirm(`Supprimer « ${article?.title||'cet article'} » du corpus ? Le PDF local associé sera également supprimé.`))return;
+    try{await api('/api/article/delete',{method:'POST',json:{pid:State.pid,article_id:id}});toast('Article supprimé du corpus.');await loadState(State.pid);render();}
+    catch(err){toast(err.message,true);}
+  }));
+  document.querySelectorAll('[data-read-article]').forEach(b=>b.addEventListener('click',async()=>{
+    b.disabled=true; b.textContent='Chargement du texte...';
+    try{const r=await api(`/api/article/${b.dataset.readArticle}/text`);openArticleTextModal(Number(b.dataset.readArticle),r.title,r.text||r.abstract,r.truncated);}
+    catch(err){toast(err.message,true);} finally{b.disabled=false;b.textContent=b.dataset.readLabel||'Lire l’article';}
+  }));
+}
+
+/* ---------------- ASSISTANT RAPIDE ---------------- */
+function renderQuick(){
+  const q = State.quick;
+  return `
+  <p class="kind-desc">Avant même d'interroger les bases académiques : décrivez votre sujet, l'assistant propose des axes de recherche et des requêtes booléennes prêtes à l'emploi. C'est la phase de cadrage, elle ne touche pas encore à votre corpus enregistré.</p>
+  <div class="card card-pad" style="margin-bottom:1.2em">
+    <form id="quickForm" class="row" style="align-items:flex-end">
+      <div class="field" style="flex:1"><label>Sujet de la revue</label><input type="text" name="subject" value="${esc(q.subject)}" placeholder="ex. détection d'anomalies par apprentissage par renforcement en réseaux 5G" required></div>
+      <button class="btn btn-primary" type="submit">${q.loading?'<span class="spinner"></span>':'Générer'}</button>
+    </form>
+  </div>
+  ${q.axes ? renderAxes(q.axes) : ''}
+  ${q.boolean_queries ? `<div style="margin-top:1.2em">${renderBooleanQueries(q.boolean_queries)}</div>` : ''}
+  ${(!q.axes && !q.loading) ? emptyState("Décrivez votre sujet ci-dessus pour obtenir une première carte des axes et des requêtes de recherche.") : ''}`;
+}
+function bindQuick(){
+  document.getElementById('quickForm').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    State.quick.subject = new FormData(e.target).get('subject');
+    State.quick.loading = true; render();
+    try{
+      const [a, b] = await Promise.all([
+        api('/api/ai/task', {method:'POST', json:{kind:'axes', subject:State.quick.subject, pid:State.pid}}),
+        api('/api/ai/task', {method:'POST', json:{kind:'boolean_queries', subject:State.quick.subject, pid:State.pid}}),
+      ]);
+      State.quick.axes = a.result; State.quick.boolean_queries = b.result;
+      const n = engineNote(a.result) || engineNote(b.result); if(n) toast(n);
+    }catch(err){ toast(err.message, true); }
+    State.quick.loading = false; render();
+  });
+}
+
+/* ---------------- ANALYSES DU CORPUS (le cœur : 10 rendus dédiés) ---------------- */
+function renderAnalysis(){
+  const kind = State.analysis.kind;
+  const data = State.analysis.byKind[kind];
+  const loading = State.analysis.loading;
+  return `
+  <div class="kind-tabs">
+    ${ANALYSIS_KINDS.map(k=>`<button data-kind="${k}" class="${kind===k?'active':''}">${KIND_INFO[k].label}</button>`).join('')}
+  </div>
+  <div class="spread" style="align-items:flex-start">
+    <p class="kind-desc">${KIND_INFO[kind].desc}</p>
+    <button class="btn btn-primary btn-sm" id="runAnalysisBtn" ${State.articles.length===0?'disabled title="Ajoutez d\u2019abord des articles au corpus"':''}>${loading?'<span class="spinner"></span>':'Lancer l\u2019analyse ('+State.articles.length+' article(s))'}</button>
+  </div>
+  <div id="analysisResult">
+    ${loading ? `<div class="empty"><span class="spinner"></span><div style="margin-top:.6em">Lecture du corpus en cours…</div></div>` : (data ? renderAnalysisResult(kind, data) : emptyState("Aucun résultat pour cet axe d'analyse pour l'instant."))}
+  </div>`;
+}
+function renderAnalysisResult(kind, data){
+  const noteText = data && (data._note || data._moteur);
+  const note = noteText ? `<div class="engine-note">${ICO.warn}<span style="vertical-align:middle"> ${esc(noteText)}</span></div>` : '';
+  const hybridNote = data && data._hybrid_models ? `<div class="engine-note">Réponses croisées : ${esc(data._hybrid_models.join(' · '))}</div>` : '';
+  let body = '';
+  try{
+    switch(kind){
+      case 'axes': body = renderAxes(data); break;
+      case 'boolean_queries': body = renderBooleanQueries(data); break;
+      case 'ingestion': body = renderIngestion(data); break;
+      case 'contradictions': body = renderContradictions(data); break;
+      case 'gaps': body = renderGaps(data); break;
+      case 'ontology': body = renderOntology(data); break;
+      case 'state_of_art': body = renderLongform(data); break;
+      case 'comparison': body = renderLongform(data); break;
+      case 'quality_assessment': body = renderLongform(data); break;
+      case 'research_proposals': body = renderLongform(data); break;
+      case 'prisma': body = renderPrisma(data); break;
+      case 'trends': body = renderTrends(data); break;
+      case 'so_what': body = renderSoWhat(data); break;
+    }
+  }catch(e){ body = `<div class="empty">Résultat reçu mais dans un format inattendu. <pre style="text-align:left;white-space:pre-wrap">${esc(JSON.stringify(data,null,2))}</pre></div>`; }
+  return note + hybridNote + body;
+}
+function renderAxes(d){
+  const axes = d.axes || [];
+  if(!axes.length) return emptyState("Pas d'axe identifié.");
+  return `<div class="axes-grid">${axes.map(ax=>`
+    <div class="axis-card">
+      <h3>${esc(ax.name)}</h3>
+      <p>${esc(ax.description||'')}</p>
+      <div class="kw-group"><div class="kw-label">mots-clés (fr)</div><div class="kw-chips">${(ax.keywords_fr||[]).map(k=>`<span class="chip chip-teal">${esc(k)}</span>`).join('')}</div></div>
+      <div class="kw-group"><div class="kw-label">mots-clés (en)</div><div class="kw-chips">${(ax.keywords_en||[]).map(k=>`<span class="chip">${esc(k)}</span>`).join('')}</div></div>
+      ${(ax.pioneer_authors||[]).length?`<div class="kw-group"><div class="kw-label">auteurs pionniers</div><div class="faint">${(ax.pioneer_authors||[]).map(esc).join(' · ')}</div></div>`:''}
+    </div>`).join('')}</div>`;
+}
+function renderBooleanQueries(d){
+  const qs = d.queries || [];
+  if(!qs.length) return emptyState("Aucune requête générée.");
+  return qs.map(q=>`
+    <div class="bq-item">
+      <div class="spread"><div class="bq-label">${esc(q.label)}</div><button class="btn btn-sm btn-ghost copy-q" data-q="${esc(q.query)}">Copier</button></div>
+      <div class="bq-query">${esc(q.query)}</div>
+      <div class="bq-purpose">${esc(q.purpose||'')}</div>
+    </div>`).join('');
+}
+function renderTriage(d){
+  const items = d.items || [];
+  if(!items.length) return emptyState("Aucun article trié.");
+  const cols = {};
+  items.forEach(it=>{ const c = it.category || 'non classé'; (cols[c] = cols[c]||[]).push(it); });
+  return `<div class="triage-board">${Object.keys(cols).map(c=>`
+    <div class="triage-col">
+      <h4><span>${esc(c)}</span><span class="faint">${cols[c].length}</span></h4>
+      ${cols[c].map(it=>`<div class="triage-card"><div class="t">${esc(it.title)}</div><div class="r">${esc(it.reason||'')}</div></div>`).join('')}
+    </div>`).join('')}</div>`;
+}
+function renderValidation(d){
+  const sel = d.selected_corpus || [];
+  const roleClass = {pioneer:'chip-brass', pionnier:'chip-brass', review:'chip-teal', revue:'chip-teal'};
+  return `
+  <div class="card card-pad">
+    ${sel.map(s=>`<div class="val-row"><div class="val-role"><span class="chip ${roleClass[(s.role||'').toLowerCase()]||''}">${esc(s.role)}</span></div><div class="val-body"><div class="t">${esc(s.title)} <span class="faint">(${esc(s.category||'')})</span></div><div class="r">${esc(s.reason||'')}</div></div></div>`).join('')}
+  </div>
+  ${d.balance_assessment ? `<div class="card card-pad" style="margin-top:1em"><h4 style="font-size:.9rem;margin-bottom:.4em">Équilibre du corpus</h4><p style="font-size:.88rem">${esc(d.balance_assessment)}</p></div>` : ''}
+  ${(d.blind_spots||[]).length ? `<div class="card card-pad" style="margin-top:1em; border-left:3px solid var(--brick)"><h4 style="font-size:.9rem;margin-bottom:.4em">Angles morts</h4>${d.blind_spots.map(b=>`<div class="blindspot">${ICO.warn}<span style="font-size:.86rem">${esc(b)}</span></div>`).join('')}</div>` : ''}`;
+}
+function renderIngestion(d){
+  const papers = d.papers || [];
+  if(!papers.length) return emptyState("Aucune fiche de lecture.");
+  return papers.map(p=>`
+    <div class="paper-card">
+      <div class="spread"><h3 style="font-size:1rem">${esc(p.title)}</h3><span class="chip chip-teal">${esc(p.family||'')}</span></div>
+      <div class="thesis">\u201C${esc(p.thesis||'')}\u201D</div>
+      <div class="faint" style="margin-bottom:.5em">Méthodologie : ${esc(p.methodology||'')}</div>
+      ${(p.evidence||[]).length?`<ul class="evid">${p.evidence.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}
+    </div>`).join('');
+}
+function renderContradictions(d){
+  const m = d.matrix || [];
+  if(!m.length) return emptyState(d.note || "Aucune contradiction détectée dans ce corpus.");
+  const confColor = {haute:'chip-teal', high:'chip-teal', moyenne:'chip-brass', medium:'chip-brass', faible:'chip-brick', low:'chip-brick'};
+  return m.map(x=>`
+    <div class="vs-card">
+      <div class="vs-head"><span class="chip">${esc(x.nature||'contradiction')}</span><span class="chip ${confColor[(x.confidence||'').toLowerCase()]||''}">confiance : ${esc(x.confidence||'?')}</span></div>
+      <div class="vs-body">
+        <div class="vs-claim">${esc(x.claim_a)}<div class="src">${esc(x.source_a||'')}</div></div>
+        <div class="vs-mid">vs</div>
+        <div class="vs-claim">${esc(x.claim_b)}<div class="src">${esc(x.source_b||'')}</div></div>
+      </div>
+      ${x.evidence?`<div class="vs-foot">${esc(x.evidence)}</div>`:''}
+    </div>`).join('');
+}
+function renderGaps(d){
+  const gaps = d.gaps || [];
+  if(!gaps.length) return emptyState("Aucune zone d'ombre identifiée.");
+  return gaps.map(g=>`
+    <div class="gap-card">
+      <div class="q">${esc(g.question)}</div>
+      <div class="gap-row"><span class="k">pourquoi non résolu</span><span>${esc(g.why_unresolved||'')}</span></div>
+      <div class="gap-row"><span class="k">preuves</span><span>${esc(g.evidence||'')}</span></div>
+      <div class="gap-row"><span class="k">méthode suggérée</span><span>${esc(g.methodology||'')}</span></div>
+    </div>`).join('');
+}
+function renderOntology(d){
+  return `
+  <div class="ontology-hero">
+    <div class="label">affirmation centrale du champ</div>
+    <h2>${esc(d.central_claim||'')}</h2>
+  </div>
+  <div class="ont-cols">
+    <div class="ont-box"><h4>Piliers</h4><ul>${(d.pillars||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>
+    <div class="ont-box"><h4>Controverses</h4><ul>${(d.controversies||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>
+    <div class="ont-box"><h4>Questions de frontière</h4><ul>${(d.boundary_questions||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>
+    <div class="ont-box"><h4>Lectures de départ (ordre suggéré)</h4><ul class="starter-list">${(d.starter_papers||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>
+  </div>`;
+}
+function renderLongform(data){
+  const raw = typeof data === 'string' ? data : (data && (data.text || data.raw_response)) || JSON.stringify(data,null,2);
+  const escaped = esc(raw);
+  const rows = escaped.split(/\r?\n/);
+  let out='', inList=false, inTable=false, tableRows=[];
+  const flushTable=()=>{ if(!tableRows.length) return; const parsed=tableRows.filter(x=>! /^\|?\s*:?-{3,}/.test(x)).map(x=>x.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim())); if(parsed.length){out+='<div class="table-wrap"><table class="comparison-table"><thead><tr>'+parsed[0].map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+parsed.slice(1).map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';} tableRows=[]; inTable=false; };
+  for(const line of rows){
+    if(line.trim().startsWith('|')){ if(inList){out+='</ul>';inList=false;} inTable=true; tableRows.push(line); continue; }
+    if(inTable) flushTable();
+    if(/^### /.test(line)){if(inList){out+='</ul>';inList=false;}out+='<h4>'+line.slice(4)+'</h4>';continue;}
+    if(/^## /.test(line)){if(inList){out+='</ul>';inList=false;}out+='<h3>'+line.slice(3)+'</h3>';continue;}
+    if(/^# /.test(line)){if(inList){out+='</ul>';inList=false;}out+='<h2>'+line.slice(2)+'</h2>';continue;}
+    if(/^\s*[-*]\s+/.test(line)){if(!inList){out+='<ul>';inList=true;}out+='<li>'+line.replace(/^\s*[-*]\s+/,'')+'</li>';continue;}
+    if(inList){out+='</ul>';inList=false;}
+    if(line.trim()) out+='<p>'+line.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>')+'</p>';
+  }
+  if(inList)out+='</ul>'; if(inTable)flushTable();
+  return `<article class="longform-result">${out}</article>`;
+}
+function renderPrisma(d){
+  return `<div class="card card-pad"><h3>Flux de sélection du corpus</h3><div class="axes-grid">
+    ${[['Records identifiés (recherches)',d.identified_in_searches],['Records uniques',d.unique_records],['Doublons observés',d.duplicates_removed],['Screening effectué',d.screened],['Inclus',d.currently_included],['Exclus',d.excluded],['En attente',d.awaiting_screening],['PDF importés',d.fulltext_pdf]].map(([k,v])=>`<div class="axis-card"><div class="faint">${esc(k)}</div><h2>${esc(v??'—')}</h2></div>`).join('')}
+    </div><p class="faint">Articles avec DOI : ${esc(d.with_doi??'—')}</p><div class="engine-note">${esc(d.warning)}</div></div>`;
+}
+
+function renderTrends(d){
+  const years=d.years||[], authors=d.authors||[], cited=d.top_cited||[], venues=d.venues||[];
+  return `<div class="axes-grid"><div class="axis-card"><h3>Publications par année</h3>${years.map(x=>`<div class="spread"><span>${esc(x.year)}</span><b>${x.count}</b></div>`).join('')||'Aucune année renseignée'}</div><div class="axis-card"><h3>Auteurs les plus fréquents</h3>${authors.slice(0,15).map(x=>`<div class="spread"><span>${esc(x.author)}</span><b>${x.count}</b></div>`).join('')||'Aucun auteur renseigné'}</div><div class="axis-card"><h3>Revues / conférences</h3>${venues.map(x=>`<div class="spread"><span>${esc(x.venue)}</span><b>${x.count}</b></div>`).join('')||'Aucune revue renseignée'}</div><div class="axis-card"><h3>Articles les plus cités (dans les métadonnées)</h3>${cited.map(x=>`<div style="margin:.45em 0"><b>${esc(x.title||'Sans titre')}</b><div class="faint">${esc(x.year||'N/D')} · ${x.citations} citations</div></div>`).join('')||'Aucune donnée de citation disponible'}</div></div><p class="faint">Calcul descriptif sur ${d.total||0} article(s). Les citations et auteurs sont limités aux métadonnées du corpus ; ce n'est pas un réseau bibliométrique exhaustif.</p>`;
+}
+
+function renderSoWhat(d){
+  return `<div class="sowhat-card">
+    <div class="key">${esc(d.key_finding||'')}</div>
+    <div class="plain">${esc(d.plain_language_explanation||'')}</div>
+    <div class="impact"><b>Portée concrète&nbsp;:</b> ${esc(d.real_world_impact||'')}</div>
+    <div class="humility">${esc(d.humility||'')}</div>
+  </div>`;
+}
+function renderConcepts(d){
+  const nodes = d.nodes || []; const edges = d.edges || [];
+  if(!nodes.length) return emptyState("Aucun concept identifié.");
+  const periods = [...new Set(nodes.map(n=>n.period||'?'))];
+  const W = Math.max(760, periods.length*190), H = 60 + Math.ceil(nodes.length/Math.max(1,periods.length))*100 + 60;
+  const colX = {}; periods.forEach((p,i)=>colX[p] = 90 + i*((W-160)/Math.max(1,periods.length-1||1)));
+  const posByPeriod = {};
+  const pos = {};
+  nodes.forEach(n=>{
+    const p = n.period||'?'; posByPeriod[p] = (posByPeriod[p]||0)+1;
+    pos[n.id] = {x: colX[p] || W/2, y: 70 + (posByPeriod[p]-1)*95};
+  });
+  const edgeSvg = edges.map(e=>{
+    const a=pos[e.source], b=pos[e.target]; if(!a||!b) return '';
+    const mx=(a.x+b.x)/2;
+    return `<path class="concept-edge" d="M${a.x},${a.y} Q${mx},${(a.y+b.y)/2} ${b.x},${b.y}"/>`;
+  }).join('');
+  const nodeSvg = nodes.map(n=>{
+    const p = pos[n.id]; const r = 26;
+    return `<g class="concept-node" data-node="${esc(n.id)}" transform="translate(${p.x},${p.y})">
+      <circle r="${r}"/><text text-anchor="middle" dy="4" font-size="10">${esc((n.label||'').slice(0,14))}</text>
+    </g>`;
+  }).join('');
+  const periodLabels = periods.map(p=>`<text x="${colX[p]}" y="24" text-anchor="middle" font-size="11" fill="var(--ink-faint)">${esc(p)}</text>`).join('');
+  return `<div class="concept-wrap">
+    <svg viewBox="0 0 ${W} ${H}" width="100%" height="${Math.min(520,H)}">${periodLabels}${edgeSvg}${nodeSvg}</svg>
+  </div>
+  <div id="conceptDetail" class="concept-detail hidden"></div>`;
+}
+function bindAnalysis(){
+  document.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click', ()=>{ State.analysis.kind=b.dataset.kind; render(); }));
+  const btn = document.getElementById('runAnalysisBtn');
+  if(btn) btn.addEventListener('click', async ()=>{
+    State.analysis.loading = true; render();
+    try{
+      const r = await api('/api/analysis', {method:'POST', json:{pid:State.pid, kind:State.analysis.kind}});
+      State.analysis.byKind[State.analysis.kind] = r.result;
+    }catch(err){ toast(err.message, true); }
+    State.analysis.loading = false; render();
+  });
+  document.querySelectorAll('.copy-q').forEach(b=>b.addEventListener('click', ()=>{
+    navigator.clipboard.writeText(b.dataset.q).then(()=>toast('Requête copiée.'));
+  }));
+}
+
+/* ---------------- DISCUSSION ---------------- */
+function renderChat(){
+  const c = State.chat;
+  return `
+  <div class="row" style="margin-bottom:.8em">
+    <span class="chip chip-teal">Corpus actif : ${State.articles.length} article(s) du projet « ${esc((State.projects.find(p=>p.id===State.pid)||{}).name||'Projet actuel')} »</span>
+    <span class="faint">Recherche de passages dans les ${State.articles.length} articles, avec mémoire globale du corpus si elle a été construite.</span>
+  </div>
+  <div class="chat-col card card-pad">
+    <div class="chat-msgs" id="chatMsgs">
+      ${c.history.length===0 ? '<div class="empty">Posez une question sur tout le corpus. L’assistant récupère les passages pertinents dans chaque article et utilise la mémoire scientifique globale lorsqu’elle existe.</div>' : c.history.map(m=>`<div class="msg ${m.role}">${esc(m.content)}</div>`).join('')}
+      ${c.loading?'<div class="msg assistant"><span class="spinner"></span></div>':''}
+    </div>
+    <form id="chatForm" class="chat-input">
+      <textarea name="prompt" rows="1" placeholder="ex. Compare les approches méthodologiques des articles du corpus" required></textarea>
+      <button class="btn btn-primary" type="submit" ${c.loading?'disabled':''}>${c.loading?'Réponse en cours…':'Envoyer'}</button>
+    </form>
+  </div>`;
+}
+async function loadChat(){
+  if(!State.pid || State.chat.loadingHistory || State.chat.loadedPid===State.pid) return;
+  const requestedPid=State.pid; State.chat.loadingHistory=true;
+  try{ const r=await api('/api/chat?pid='+requestedPid); if(State.pid===requestedPid){State.chat.history=r.history||[];State.chat.loadedPid=requestedPid;} }
+  catch(e){ toast('Impossible de charger l’historique : '+e.message,true); }
+  finally{ State.chat.loadingHistory=false; if(State.view==='chat' && State.pid===requestedPid) render(); }
+}
+function bindChat(){
+  if(State.chat.loadedPid!==State.pid && !State.chat.loadingHistory){ loadChat(); return; }
+  const form=document.getElementById('chatForm'); if(!form) return;
+  form.addEventListener('submit', async (e)=>{
+    e.preventDefault(); if(State.chat.loading) return;
+    const ta=form.querySelector('textarea[name="prompt"]'); const prompt=ta.value.trim(); if(!prompt) return;
+    State.chat.history.push({role:'user',content:prompt}); ta.value=''; State.chat.loading=true; render();
+    try{ const r=await api('/api/chat',{method:'POST',json:{pid:State.pid,prompt}});
+      State.chat.history.push({role:'assistant',content:r.answer||'Le modèle a renvoyé une réponse vide.'});
+    }catch(err){ State.chat.history.push({role:'assistant',content:'Erreur : '+err.message}); toast(err.message,true); }
+    finally{ State.chat.loading=false; render(); const box=document.getElementById('chatMsgs'); if(box) box.scrollTop=box.scrollHeight; }
+  });
+}
+
+/* ---------------- EXPORTS ---------------- */
+function renderExport(){
+  return `
+  <p class="kind-desc">Deux rapports PDF distincts : fiches de lecture détaillées et rapport scientifique critique. Les tableaux utilisent des cellules multilignes, des en-têtes répétés et une mise en page adaptée pour rester lisibles.</p>
+  <div class="axes-grid">
+    ${[['pdf_bibliographic','Rapport bibliographique','Fiches détaillées : métadonnées, abstract, texte intégral extrait et liens.'],
+       ['pdf_scientific','Rapport scientifique complet','État de l’art, matrice comparative, contradictions, qualité, research gaps et propositions de recherche sauvegardées.'],
+       ['md','Markdown','Pour poursuivre la rédaction et conserver les notes.'],
+       ['bib','BibTeX','À importer dans Zotero, JabRef ou LaTeX.'],
+       ['ris','RIS','À importer dans Zotero, EndNote et Mendeley.'],
+       ['tex','LaTeX','Source .tex pour poursuivre la rédaction scientifique.']].map(([fmt,label,desc])=>`
+      <div class="axis-card"><h3>${label}</h3><p>${desc}</p><a class="btn btn-primary btn-sm" href="/api/export?pid=${State.pid}&fmt=${fmt}&dl=1">Télécharger</a></div>`).join('')}
+  </div>`;
+}
+function bindExport(){}
+
+/* ==================================================================
+   MODALES (nouveau projet / dossier)
+   ================================================================== */
+function openModal(html, onSubmit){
+  const wrap = document.createElement('div'); wrap.className='modal-backdrop';
+  wrap.innerHTML = `<div class="modal">${html}</div>`;
+  document.body.appendChild(wrap);
+  wrap.addEventListener('click', e=>{ if(e.target===wrap) wrap.remove(); });
+  const form = wrap.querySelector('form');
+  form.addEventListener('submit', async e=>{
+    e.preventDefault();
+    try{ await onSubmit(new FormData(form)); wrap.remove(); }
+    catch(err){ toast(err.message, true); }
+  });
+  wrap.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click', ()=>wrap.remove()));
+}
+function openNewProjectModal(){
+  openModal(`
+    <h3>Nouveau projet</h3>
+    <form class="stack">
+      <div class="field"><label>Nom</label><input type="text" name="name" required autofocus></div>
+      <div class="field"><label>Description</label><textarea name="description"></textarea></div>
+      <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-close>Annuler</button><button class="btn btn-primary" type="submit">Créer</button></div>
+    </form>`, async fd=>{
+      await api('/api/project/create', {method:'POST', json:Object.fromEntries(fd.entries())});
+      await loadState(); render(); toast('Projet créé.');
+    });
+}
+function engineDot(eng){ return eng.provider==='local' ? 'dot-warn' : (eng.provider ? 'dot-ok' : 'dot-err'); }
+function openEngineModal(){
+  const eng = State.engine || {};
+  const wrap = document.createElement('div'); wrap.className = 'modal-backdrop';
+  wrap.innerHTML = `<div class="modal">
+    <h3>Moteur IA du projet</h3>
+    <div class="row" style="margin:.6em 0 1em"><span class="dot ${engineDot(eng)}"></span><b>${esc(eng.label||'inconnu')}</b></div>
+    <p class="faint">Choisissez le moteur pour les prochaines analyses et discussions. Les appels Gemini, Qwen/Ollama et BGE existants sont conservés.</p>
+    <div class="field"><label>Mode de fonctionnement</label>
+      <select id="providerChoice">
+        <option value="auto">Automatique (configuration existante)</option>
+        <option value="ollama">Ollama / Qwen</option>
+        <option value="gemini">Gemini</option>
+        <option value="grok">Grok (xAI)</option>
+        <option value="groq">Groq (API testée)</option>
+        <option value="hybrid">Hybride — plusieurs modèles</option>
+        <option value="local">Local, sans API</option>
+      </select>
+    </div>
+    <div id="hybridChoices" class="card card-pad hidden" style="margin-top:.8em">
+      <b>Modèles à combiner (au moins deux)</b>
+      <div class="row" style="margin-top:.6em;gap:1em">
+        <label><input type="checkbox" value="ollama" checked> Ollama / Qwen</label>
+        <label><input type="checkbox" value="gemini" checked> Gemini</label>
+        <label><input type="checkbox" value="grok"> Grok</label>
+        <label><input type="checkbox" value="groq"> Groq</label>
+      </div>
+      <p class="faint">Les réponses sont comparées puis présentées ensemble ou synthétisées. Les modèles non configurés / sans clé seront ignorés.</p>
+    </div>
+    ${(eng.notes||[]).length ? `<ul style="padding-left:1.1em;font-size:.85rem;color:var(--ink-dim);margin:.8em 0">${eng.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    ${eng.ollama_up===false ? `<p class="faint">Ollama ne répond pas sur l'adresse configurée. Vérifiez le service local ou le tunnel Ngrok.</p>` : ''}
+    ${eng.ollama_missing ? `<p class="faint">Modèle Ollama attendu : <b>${esc(eng.ollama_missing)}</b>. Le bouton Redétecter vérifiera sa disponibilité.</p>` : ''}
+    <div class="row" style="justify-content:flex-end;margin-top:1.1em">
+      <button type="button" class="btn" data-close>Fermer</button>
+      <button type="button" class="btn" id="redetectBtn">Redétecter</button>
+      <button type="button" class="btn btn-primary" id="applyProviderBtn">Appliquer</button>
+    </div>
+  </div>`;
+  document.body.appendChild(wrap);
+  wrap.addEventListener('click',e=>{if(e.target===wrap)wrap.remove();});
+  wrap.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>wrap.remove()));
+  const choice=wrap.querySelector('#providerChoice'), hybrid=wrap.querySelector('#hybridChoices');
+  choice.value=['ollama','gemini','grok','groq','hybrid','local'].includes(eng.provider)?eng.provider:'auto';
+  hybrid.classList.toggle('hidden',choice.value!=='hybrid');
+  choice.addEventListener('change',()=>hybrid.classList.toggle('hidden',choice.value!=='hybrid'));
+  wrap.querySelector('#redetectBtn').addEventListener('click',async()=>{
+    try{State.engine=await api('/api/ai/redetect',{method:'POST'});toast('Moteur : '+State.engine.label);wrap.remove();render();}
+    catch(err){toast(err.message,true);}
+  });
+  wrap.querySelector('#applyProviderBtn').addEventListener('click',async()=>{
+    const provider=choice.value;
+    const providers=provider==='hybrid'?Array.from(hybrid.querySelectorAll('input:checked')).map(x=>x.value):[];
+    try{
+      State.engine=await api('/api/ai/set_provider',{method:'POST',json:{provider,providers}});
+      toast('Moteur appliqué : '+State.engine.label);wrap.remove();render();
+    }catch(err){toast(err.message,true);}
+  });
+}
+function openNewFolderModal(){
+  openModal(`
+    <h3>Nouveau dossier thématique</h3>
+    <form class="stack">
+      <div class="field"><label>Nom</label><input type="text" name="name" required autofocus></div>
+      <div class="field"><label>Thème</label><input type="text" name="theme" placeholder="ex. méthodes, applications…"></div>
+      <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-close>Annuler</button><button class="btn btn-primary" type="submit">Créer</button></div>
+    </form>`, async fd=>{
+      await api('/api/folder/create', {method:'POST', json:{pid:State.pid, ...Object.fromEntries(fd.entries())}});
+      await loadState(State.pid); render(); toast('Dossier créé.');
+    });
+}
+
+boot();
+</script>
+</body>
+</html>
